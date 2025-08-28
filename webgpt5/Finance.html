@@ -1,0 +1,1412 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Finance Dashboard — AMADER PATHSHALA</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+
+  <!-- PWA manifest -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#4f46e5">
+
+  <style>
+    :root{
+      --bg1:#f8fafc; --bg2:#eef2ff; --ink:#0f172a; --muted:#64748b; --border:#e2e8f0;
+      --surface:#ffffffcc; --card:#fff; --chip:#fafafa; --accent:#4f46e5; --accent-2:#22d3ee;
+      --ok:#10b981; --warn:#f59e0b; --bad:#ef4444;
+      --green:#10b981; --amber:#f59e0b; --brown:#92400e; --purple:#8b5cf6; --empty:#0f172a;
+      --thead:#f1f5f9;
+      /* Explicit zero color (0/not paid) for light theme */
+      --zero:#be185d;
+    }
+    [data-theme="dark"]{
+      --bg1:#0b1021; --bg2:#030712; --ink:#e2e8f0; --muted:#94a3b8; --border:#1f2937;
+      --surface:#0b1220ee; --card:#0b1220; --chip:#0d1527; --thead:#0f1627;
+      /* Explicit zero color (0/not paid) for dark theme */
+      --zero:#db2777;
+    }
+    *{ box-sizing:border-box }
+    html{ scroll-behavior:smooth }
+    body{ margin:0; font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color:var(--ink);
+      background:linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 100%); }
+    .container{ max-width:1200px; margin:0 auto; padding:24px 14px 80px }
+
+    header{ display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:10px }
+    header h1{ margin:0; font-weight:800; letter-spacing:.2px; font-size:22px }
+    .spacer{ flex:1 }
+    .btn{
+      border:1px solid var(--border); background:var(--card); color:var(--ink);
+      padding:10px 12px; border-radius:12px; cursor:pointer; font-weight:700; display:flex; align-items:center; gap:8px;
+      transition:transform .05s ease, filter .15s ease;
+    }
+    .btn:active{ transform:translateY(1px) }
+    .btn.primary{ background:linear-gradient(135deg, var(--accent), var(--accent-2)); color:#fff; border:none }
+    .btn.danger{ background:#fee2e2; color:#991b1b; border-color:#fecaca }
+    [data-theme="dark"] .btn.danger{ background:#3f1e1e; color:#fecaca; border-color:#7f1d1d }
+
+    .pill{ padding:8px 10px; border-radius:999px; border:1px dashed var(--border); background:var(--card);
+      font-size:12px; color:var(--muted) }
+    .pill.ok{ color:var(--ok) } .pill.warn{ color:var(--warn) } .pill.bad{ color:var(--bad) }
+
+    .controls{ display:flex; gap:10px; flex-wrap:wrap; margin:10px 0 14px; align-items:center }
+    select, input[type="month"], input[type="search"]{
+      border:1px solid var(--border); background:var(--card); color:var(--ink); border-radius:10px; padding:8px 10px; font:inherit;
+    }
+    .toggle{ display:flex; align-items:center; gap:6px; font-size:14px }
+
+    .stats{ display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:10px; margin:10px 0 12px }
+    @media (max-width:980px){ .stats{ grid-template-columns:repeat(3, 1fr) } }
+    @media (max-width:520px){ .stats{ grid-template-columns:repeat(2, 1fr) } }
+    .stat{ background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px }
+    .stat .label{ font-size:12px; color:var(--muted) }
+    .stat .value{ font-size:18px; font-weight:800; margin-top:6px }
+    .stat.net .value.pos{ color:var(--ok) }
+    .stat.net .value.neg{ color:var(--bad) }
+
+    .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px }
+    .tab{ padding:8px 12px; border:1px solid var(--border); background:var(--card); border-radius:10px; cursor:pointer }
+    .tab.active{ background:linear-gradient(135deg, var(--accent), var(--accent-2)); color:#fff; border-color:transparent }
+
+    .panel{ margin-top:10px; display:none }
+    .panel.active{ display:block }
+
+    table{ width:100%; border-collapse:separate; border-spacing:0; background:var(--card); border:1px solid var(--border);
+      border-radius:14px; overflow:hidden }
+    th, td{ padding:10px; border-bottom:1px solid var(--border); font-size:14px; vertical-align:top }
+    thead th{ background:var(--thead); color:inherit; position:sticky; top:0; z-index:1 }
+    tbody tr:hover{ background:rgba(79,70,229,.06) }
+    tfoot td{ position:sticky; bottom:0; background:var(--thead); font-weight:800; }
+    .t-actions{ white-space:nowrap }
+    .badge{ display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; border:1px solid var(--border); background:var(--chip) }
+    .badge.on{ color:#0ea5e9; border-color:#7dd3fc; background:rgba(14,165,233,.07) }
+    .badge.off{ color:#16a34a; border-color:#86efac; background:rgba(22,163,74,.07) }
+    .mini{ font-size:12px; color:var(--muted) }
+
+    /* Members grid */
+    .legend{ display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 }
+    .chip{ display:flex; align-items:center; gap:6px; border:1px solid var(--border); background:var(--card);
+      padding:6px 8px; border-radius:10px; font-size:12px }
+    .dot{ width:14px; height:14px; border-radius:4px; display:inline-block }
+    .d100{ background:var(--green) }
+    .d150{ background:var(--amber) }
+    .d200{ background:var(--brown) }
+    .d300{ background:var(--purple) }
+    .d0{ background:var(--empty) }
+    /* Explicit "0 (not paid)" legend dot uses theme-aware --zero */
+    .d0z{ background: var(--zero) }
+
+    .gridwrap{ overflow:auto; border:1px solid var(--border); border-radius:14px; background:var(--card) }
+    .grid{ border-collapse:separate; border-spacing:0; width:max-content; min-width:100% }
+    .grid th, .grid td{ border-bottom:1px solid var(--border); border-right:1px solid var(--border); padding:8px; text-align:center }
+    .grid th:first-child, .grid td:first-child{ position:sticky; left:0; background:var(--card); z-index:2; text-align:left }
+    .grid thead th{ position:sticky; top:0; background:var(--thead); z-index:3 }
+    a.link{ color:var(--accent); font-weight:800; text-decoration:none }
+    a.link:hover{ text-decoration:underline }
+    .cell{ color:#fff; font-weight:800; border-radius:8px; height:36px; display:grid; place-items:center; cursor:pointer; user-select:none }
+    .c0{ background:var(--empty) }
+    .c100{ background:var(--green) }
+    .c150{ background:var(--amber) }
+    .c200{ background:var(--brown) }
+    .c300{ background:var(--purple) }
+    /* Explicit "0" cell color uses theme-aware --zero */
+    .c0z{ background: var(--zero) }
+    .cell small{ display:block; font-weight:700; opacity:.95 }
+
+    /* Quick chips popover */
+    .chips-pop{
+      position:absolute; z-index:60; background:var(--card); color:var(--ink); border:1px solid var(--border);
+      border-radius:10px; box-shadow:0 8px 28px rgba(15,23,42,.25); padding:8px; display:flex; gap:6px; align-items:center
+    }
+    .chipbtn{ padding:6px 10px; border-radius:999px; border:1px solid var(--border); background:var(--chip); cursor:pointer; font-weight:800; }
+    .chipbtn:hover{ filter:brightness(0.95) }
+
+    /* Modals */
+    .modal{ position:fixed; inset:0; display:none; z-index:70 }
+    .modal.open{ display:block }
+    .modal .overlay{ position:absolute; inset:0; background:rgba(2,6,23,.5); backdrop-filter:blur(4px) }
+    .modal .dialog{ position:relative; max-width:900px; margin:5vh auto; background:var(--card); color:var(--ink);
+      border:1px solid var(--border); border-radius:16px; padding:22px; box-shadow:0 12px 40px rgba(15,23,42,.2); max-height:90vh; overflow:auto }
+    .dialog-sm{ max-width:420px }
+    .dialog .title{ font-weight:800; margin:0 0 6px; display:flex; align-items:center; gap:8px }
+    .dialog .subtitle{ font-size:12px; color:var(--muted); margin:0 0 12px }
+    .close{ position:absolute; right:10px; top:10px; border:1px solid var(--border); background:#e2e8f0; color:#0f172a;
+      border-radius:8px; padding:6px 10px; cursor:pointer; font-weight:800 }
+    [data-theme="dark"] .close{ background:#111827; color:#e2e8f0; border-color:#1f2937 }
+
+    .form-grid{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px }
+    .form-grid .full{ grid-column:1/-1 }
+    @media (max-width:680px){ .form-grid{ grid-template-columns:1fr } }
+    .field{ display:flex; flex-direction:column; gap:6px }
+    .field label{ font-size:12px; color:var(--muted); font-weight:700; letter-spacing:.3px }
+    .field input, .field textarea, .field select{ border:1px solid var(--border); background:var(--card); color:var(--ink); border-radius:10px; padding:8px 10px; font:inherit }
+    .field textarea{ min-height:72px; resize:vertical }
+
+    .input-row{ display:flex; gap:8px; align-items:center }
+    .input-row input[type="password"], .input-row input[type="text"]{ flex:1 }
+    .btn.ghost{ background:transparent; border-color:transparent; color:var(--muted); padding:6px 8px }
+    .error-text{ color:var(--bad); font-size:12px; margin-top:6px; display:none }
+    .error-text.show{ display:block }
+    @keyframes shake{ 10%,90%{transform:translateX(-1px)} 20%,80%{transform:translateX(2px)} 30%,50%,70%{transform:translateX(-4px)} 40%,60%{transform:translateX(4px)} }
+    .shake{ animation:shake .35s both }
+
+    .viewer{ position:fixed; inset:0; display:none; z-index:80; background:rgba(0,0,0,.9); place-items:center }
+    .viewer.open{ display:grid }
+    .viewer img{ max-width:96vw; max-height:96vh; border-radius:10px }
+    .clip{ cursor:pointer }
+
+    /* Toasts */
+    .toast-stack{
+      position:fixed; top:16px; right:16px; display:grid; gap:10px; z-index:100; width: min(90vw, 360px);
+    }
+    .toast{
+      display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-radius:12px;
+      border:1px solid var(--border); background:var(--card); box-shadow:0 8px 28px rgba(15,23,42,.2);
+      animation:slidein .18s ease-out;
+    }
+    .toast .icon{ font-size:18px; line-height:18px }
+    .toast .body{ font-size:14px; font-weight:600 }
+    .toast.success{ border-left:4px solid var(--ok) }
+    .toast.error{ border-left:4px solid var(--bad) }
+    .toast.warn{ border-left:4px solid var(--warn) }
+    .toast.info{ border-left:4px solid var(--accent) }
+    @keyframes slidein{ from{ transform:translateY(-8px); opacity:0 } to{ transform:translateY(0); opacity:1 } }
+
+    /* Focus ring for accessibility */
+    :focus-visible{ outline:2px solid var(--accent); outline-offset:2px }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Finance Dashboard — AMADER PATHSHALA</h1>
+      <div class="spacer"></div>
+      <button id="themeToggle" class="btn" aria-label="Toggle dark mode">🌙 Dark</button>
+      <button id="unlockBtn" class="btn" aria-label="Unlock editing">🔓 Unlock Edit</button>
+      <button id="lockBtn" class="btn" aria-label="Lock editing" style="display:none">🔒 Lock</button>
+      <span id="editBadge" class="pill">Editing: locked</span>
+      <span id="syncBadge" class="pill warn">Cloud: connecting…</span>
+    </header>
+
+    <div class="controls">
+      <label class="pill">Month</label>
+      <input id="monthPicker" type="month" aria-label="Select month" />
+      <label class="pill">Year</label>
+      <select id="yearPicker" aria-label="Select year"><option value="">All</option></select>
+      <label class="toggle"><input type="checkbox" id="allMonthsChk" aria-label="Toggle all months"> All months</label>
+      <div class="spacer"></div>
+      <button id="openAddEntryBtn" class="btn" aria-label="Open add entry">➕ Add Entry</button>
+      <button id="openImportBtn" class="btn" aria-label="Open OCR import">🖼️ Import from Photos (OCR)</button>
+      <button id="exportBtn" class="btn" aria-label="Export CSV">⬇️ Export CSV</button>
+      <button id="arrearsBtn" class="btn" aria-label="Export arrears CSV">⬇️ Export Arrears CSV</button>
+    </div>
+
+    <section class="stats">
+      <div class="stat"><div class="label">Membership total</div><div id="sMembership" class="value">0</div></div>
+      <div class="stat"><div class="label">Donations (non‑members)</div><div id="sDonations" class="value">0</div></div>
+      <div class="stat"><div class="label">Total income</div><div id="sIncomeAll" class="value">0</div></div>
+      <div class="stat"><div class="label">Expenditure</div><div id="sExpense" class="value">0</div></div>
+      <div class="stat net"><div class="label">NET (income − expenditure)</div><div id="sNet" class="value">0</div></div>
+    </section>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="grid">Members Grid</div>
+      <div class="tab" data-tab="payments">Membership (list)</div>
+      <div class="tab" data-tab="donations">Donations (Non‑members)</div>
+      <div class="tab" data-tab="expenses">Expenditures</div>
+      <div class="tab" data-tab="all">All entries</div>
+    </div>
+
+    <div id="panel-grid" class="panel active">
+      <div class="legend">
+        <span class="chip"><span class="dot d100"></span>100</span>
+        <span class="chip"><span class="dot d150"></span>101–199</span>
+        <span class="chip"><span class="dot d200"></span>200–299</span>
+        <span class="chip"><span class="dot d300"></span>300+</span>
+        <span class="chip"><span class="dot d0z"></span>0 (not paid)</span>
+        <span class="chip"><span class="dot d0"></span>no entry (×)</span>
+      </div>
+      <div class="controls" id="gridControls">
+        <input id="gridSearch" type="search" placeholder="Search members (name or ID)" aria-label="Search members" />
+      </div>
+      <div class="gridwrap"><table id="memberGrid" class="grid"></table></div>
+      <div class="controls" id="addMemberControls">
+        <button id="openAddMemberBtn" class="btn" aria-label="Add member">👤 Add Member</button>
+      </div>
+      <p class="mini" style="margin-top:6px">Tap a cell for quick chips (0/₹100/₹150/₹200) or open full entry.</p>
+    </div>
+
+    <div id="panel-payments" class="panel"></div>
+    <div id="panel-donations" class="panel"></div>
+    <div id="panel-expenses" class="panel"></div>
+    <div id="panel-all" class="panel"></div>
+
+    <p class="mini">Everything syncs to Firebase. Totals reflect your current filters (month/year/all months).</p>
+  </div>
+
+  <!-- Add Entry Modal -->
+  <div id="addModal" class="modal" aria-hidden="true" aria-modal="true" role="dialog">
+    <div class="overlay" data-close></div>
+    <div class="dialog">
+      <button class="close" aria-label="Close" data-close>&times;</button>
+      <h2 style="margin:0 0 10px">Add Entry</h2>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Type*</label>
+          <select id="e-type" aria-label="Entry type">
+            <option value="membership">Membership</option>
+            <option value="donation">Donation (Non‑member)</option>
+            <option value="expense">Expenditure</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Date*</label>
+          <input id="e-date" type="date" aria-label="Entry date" />
+        </div>
+        <div class="field">
+          <label>Name / Member</label>
+          <input id="e-name" placeholder="Member name or donor/payee" aria-label="Name" />
+        </div>
+        <div class="field">
+          <label>Member ID (if applicable)</label>
+          <input id="e-memberId" placeholder="1000111 ..." aria-label="Member ID" />
+        </div>
+        <div class="field">
+          <label>Amount*</label>
+          <input id="e-amount" inputmode="decimal" placeholder="e.g. 100" aria-label="Amount" />
+        </div>
+        <div class="field">
+          <label>Mode*</label>
+          <select id="e-mode" aria-label="Payment mode">
+            <option value="offline">Offline</option>
+            <option value="online">Online</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label>Notes</label>
+          <input id="e-note" placeholder="UPI ref / cash / remarks" aria-label="Notes" />
+        </div>
+        <div class="field">
+          <label>Receipt Photo (optional)</label>
+          <input id="e-photo" type="file" accept="image/*" aria-label="Receipt photo" />
+        </div>
+        <div class="field">
+          <label>Attach from URL (optional)</label>
+          <input id="e-photo-url" placeholder="https://..." aria-label="Attachment URL" />
+        </div>
+      </div>
+
+      <div class="actions" style="margin-top:12px">
+        <button id="e-save" class="btn primary" aria-label="Save entry">Save</button>
+        <button id="e-cancel" class="btn" aria-label="Cancel entry">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Member Stats Modal -->
+  <div id="statsModal" class="modal" aria-hidden="true" aria-modal="true" role="dialog">
+    <div class="overlay" data-close></div>
+    <div class="dialog">
+      <button class="close" aria-label="Close" data-close>&times;</button>
+      <h2 id="statsTitle" style="margin-top:0"></h2>
+      <div id="statsBody"></div>
+    </div>
+  </div>
+
+  <!-- Import OCR Modal -->
+  <div id="importModal" class="modal" aria-hidden="true" aria-modal="true" role="dialog">
+    <div class="overlay" data-close></div>
+    <div class="dialog">
+      <button class="close" aria-label="Close" data-close>&times;</button>
+      <h2 style="margin:0 0 10px">Import from Photos (OCR)</h2>
+      <div class="actions">
+        <input id="ocrFiles" type="file" accept="image/*" multiple />
+        <button id="runOcrBtn" class="btn">Run OCR</button>
+      </div>
+      <div class="form-grid" style="margin-top:10px">
+        <div class="field full">
+          <label>Raw OCR Text</label>
+          <textarea id="ocrText" placeholder="OCR results appear here..."></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Member Modal -->
+  <div id="addMemberModal" class="modal" aria-hidden="true" aria-modal="true" role="dialog">
+    <div class="overlay" data-close></div>
+    <div class="dialog">
+      <button class="close" aria-label="Close" data-close>&times;</button>
+      <h2 style="margin:0 0 10px">Add Member</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label>First name*</label>
+          <input id="m-first" aria-label="First name" />
+        </div>
+        <div class="field">
+          <label>Last name</label>
+          <input id="m-last" aria-label="Last name" />
+        </div>
+        <div class="field">
+          <label>Member ID*</label>
+          <input id="m-id" placeholder="1000111 ..." aria-label="Member ID" />
+        </div>
+        <div class="field">
+          <label>Form No</label>
+          <input id="m-form" aria-label="Form number" />
+        </div>
+        <div class="field">
+          <label>Issue date</label>
+          <input id="m-issue" type="date" aria-label="Issue date" />
+        </div>
+      </div>
+      <div class="actions" style="margin-top:12px">
+        <button id="m-save" class="btn primary" aria-label="Save member">Save</button>
+        <button id="m-cancel" class="btn" aria-label="Cancel add member">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Password Modal (well-designed) -->
+  <div id="pwModal" class="modal" aria-hidden="true" aria-modal="true" role="dialog">
+    <div class="overlay" data-close></div>
+    <div class="dialog dialog-sm">
+      <button class="close" aria-label="Close" data-close>&times;</button>
+      <h3 class="title">🔓 Unlock Editing</h3>
+      <p class="subtitle">Enter the edit password to continue.</p>
+      <div class="field">
+        <label for="pwInput">Password</label>
+        <div class="input-row">
+          <input id="pwInput" type="password" autocomplete="current-password" placeholder="••••" aria-label="Edit password" />
+          <button id="pwToggle" class="btn ghost" aria-label="Show/Hide password">👁️</button>
+        </div>
+        <div id="pwError" class="error-text">Wrong password. Please try again.</div>
+      </div>
+      <div class="actions" style="margin-top:12px; display:flex; gap:8px; justify-content:flex-end">
+        <button id="pwCancel" class="btn">Cancel</button>
+        <button id="pwSubmit" class="btn primary">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="modal" aria-hidden="true" aria-modal="true" role="dialog">
+    <div class="overlay" data-close></div>
+    <div class="dialog dialog-sm">
+      <button class="close" aria-label="Close" data-close>&times;</button>
+      <h3 class="title">⚠️ Confirm</h3>
+      <p id="confirmMessage" class="subtitle">Are you sure?</p>
+      <div class="actions" style="margin-top:12px; display:flex; gap:8px; justify-content:flex-end">
+        <button id="confirmCancel" class="btn">Cancel</button>
+        <button id="confirmOk" class="btn danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Receipt viewer -->
+  <div id="viewer" class="viewer" aria-hidden="true"><img id="viewerImg" alt="Receipt"></div>
+
+  <!-- Toast stack -->
+  <div id="toastStack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
+    import { getDatabase, ref, onValue, set, update, get, remove } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-database.js";
+
+    // Firebase config
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDBeIlZctJtnynviCUxYBRoRxeA3a8Ft4c",
+      authDomain: "amader-pathshala-da8eb.firebaseapp.com",
+      databaseURL: "https://amader-pathshala-da8eb-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "amader-pathshala-da8eb",
+      storageBucket: "amader-pathshala-da8eb.firebasestorage.app",
+      messagingSenderId: "842431313384",
+      appId: "1:842431313384:web:6e7383f118c95f844be05d"
+    };
+    const EDIT_PASSWORD = '9733';
+    const ROOT = 'amaderPathshala/finance';
+    const MONTHS_PATH = `${ROOT}/months`;
+    const MEMBERS_PATH = 'amaderPathshala/members';
+    const EXCLUDE_NOT_PAID_IDS = new Set(['1000101','1000107','1000108']);
+
+    // Helpers
+    const $ = (s, el=document) => el.querySelector(s);
+    const $$ = (s, el=document) => Array.from(el.querySelectorAll(s));
+    const clean = v => String(v ?? '').trim();
+    const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const fmt = n => (isNaN(n)?0:n).toLocaleString('en-IN', { maximumFractionDigits:2 });
+    const toMonthKey = d => {
+      if(!d) return '';
+      if(typeof d === 'string' && d.length === 7 && /^\d{4}-\d{2}$/.test(d)) return d;
+      const dt = new Date(d);
+      if(isNaN(dt)) return '';
+      return dt.toISOString().slice(0,7);
+    };
+    const parseAmount = s => { const t = clean(s).replace(/[^0-9.\-]/g,''); const n = parseFloat(t); return isNaN(n)?0:n; };
+    const amtClass = a => (!a||a<100)?'c0':(a===100?'c100':(a>100&&a<200?'c150':(a>=200&&a<300?'c200':'c300')));
+
+    // Toasts
+    function showToast(msg, type='info', timeout=2000){
+      const stack = $('#toastStack');
+      const icons = { success:'✅', error:'⛔', warn:'⚠️', info:'ℹ️' };
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.innerHTML = `<div class="icon">${icons[type]||'ℹ️'}</div><div class="body">${esc(msg)}</div>`;
+      stack.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-6px)';
+        setTimeout(()=>toast.remove(), 220);
+      }, timeout);
+    }
+
+    // Confirm dialog
+    const confirmModal = $('#confirmModal');
+    const confirmMessageEl = $('#confirmMessage');
+    const confirmOkBtn = $('#confirmOk');
+    const confirmCancelBtn = $('#confirmCancel');
+    function openModal(m){ m.classList.add('open'); m.setAttribute('aria-hidden','false'); }
+    function closeModal(m){ m.classList.remove('open'); m.setAttribute('aria-hidden','true'); }
+    function confirmDialog(message){
+      confirmMessageEl.textContent = message || 'Are you sure?';
+      openModal(confirmModal);
+      return new Promise(res => {
+        const onOk = () => { cleanup(); res(true); };
+        const onCancel = () => { cleanup(); res(false); };
+        function cleanup(){
+          confirmOkBtn.removeEventListener('click', onOk);
+          confirmCancelBtn.removeEventListener('click', onCancel);
+          $$('#confirmModal [data-close]').forEach(x=>x.removeEventListener('click', onCancel));
+          $('.overlay', confirmModal).removeEventListener('click', onCancel);
+          closeModal(confirmModal);
+        }
+        confirmOkBtn.addEventListener('click', onOk);
+        confirmCancelBtn.addEventListener('click', onCancel);
+        $$('#confirmModal [data-close]').forEach(x=>x.addEventListener('click', onCancel));
+        $('.overlay', confirmModal).addEventListener('click', onCancel);
+      });
+    }
+
+    // Password modal / unlocking
+    const pwModal = $('#pwModal');
+    const pwInput = $('#pwInput');
+    const pwToggle = $('#pwToggle');
+    const pwSubmit = $('#pwSubmit');
+    const pwCancel = $('#pwCancel');
+    const pwError = $('#pwError');
+    function openPasswordModal(){
+      pwInput.value=''; pwError.classList.remove('show'); $('#pwModal .dialog').classList.remove('shake');
+      openModal(pwModal);
+      setTimeout(()=>pwInput.focus(), 50);
+      return new Promise(res => {
+        const onSubmit = () => {
+          const val = pwInput.value.trim();
+          if(val === EDIT_PASSWORD){
+            unlocked = true; refreshLock(); showToast('Editing unlocked', 'success');
+            cleanup(); res(true);
+          }else{
+            pwError.classList.add('show');
+            $('#pwModal .dialog').classList.remove('shake');
+            void $('#pwModal .dialog').offsetWidth; // reflow
+            $('#pwModal .dialog').classList.add('shake');
+          }
+        };
+        const onCancel = () => { cleanup(); res(false); };
+        function cleanup(){
+          pwSubmit.removeEventListener('click', onSubmit);
+          pwCancel.removeEventListener('click', onCancel);
+          pwToggle.removeEventListener('click', togglePw);
+          $$('#pwModal [data-close]').forEach(x=>x.removeEventListener('click', onCancel));
+          $('.overlay', pwModal).removeEventListener('click', onCancel);
+          document.removeEventListener('keydown', onKey);
+          closeModal(pwModal);
+        }
+        function togglePw(e){
+          e.preventDefault();
+          const t = pwInput.type === 'password' ? 'text' : 'password';
+          pwInput.type = t;
+          pwToggle.textContent = t==='password' ? '👁️' : '🙈';
+          pwInput.focus();
+        }
+        function onKey(e){
+          if(!pwModal.classList.contains('open')) return;
+          if(e.key === 'Escape'){ onCancel(); }
+          else if(e.key === 'Enter'){ e.preventDefault(); onSubmit(); }
+        }
+        pwSubmit.addEventListener('click', onSubmit);
+        pwCancel.addEventListener('click', onCancel);
+        pwToggle.addEventListener('click', togglePw);
+        $$('#pwModal [data-close]').forEach(x=>x.addEventListener('click', onCancel));
+        $('.overlay', pwModal).addEventListener('click', onCancel);
+        document.addEventListener('keydown', onKey);
+      });
+    }
+    async function requireUnlock(){
+      if(unlocked) return true;
+      const ok = await openPasswordModal();
+      return ok;
+    }
+
+    // Theme
+    const themeBtn = $('#themeToggle');
+    const savedTheme = localStorage.getItem('theme');
+    applyTheme(savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark':'light'));
+    themeBtn.onclick = () => { const next = (document.documentElement.getAttribute('data-theme')==='dark')?'light':'dark'; applyTheme(next); localStorage.setItem('theme', next); };
+    function applyTheme(t){
+      document.documentElement.setAttribute('data-theme', t);
+      themeBtn.textContent = t==='dark'?'☀️ Light':'🌙 Dark';
+    }
+
+    // Edit lock
+    let unlocked = false;
+    function refreshLock(){ $('#unlockBtn').style.display = unlocked ? 'none' : ''; $('#lockBtn').style.display = unlocked ? '' : 'none';
+      $('#editBadge').textContent = `Editing: ${unlocked ? 'unlocked' : 'locked'}`; }
+    $('#unlockBtn').onclick = async () => { if(await requireUnlock()){} };
+    $('#lockBtn').onclick = () => { unlocked=false; refreshLock(); showToast('Editing locked', 'info'); };
+
+    // Firebase
+    const app = initializeApp(FIREBASE_CONFIG);
+    const db = getDatabase(app);
+    const syncBadge = $('#syncBadge');
+    const setSync = (state,msg) => { syncBadge.textContent = `Cloud: ${msg}`; syncBadge.className = `pill ${state}`; };
+
+    // State
+    let finance = { months:{} };
+    let membersObj = {};
+    let members = [];
+    let memberKeyIndex = {};
+    let hasLoadedMonths = false;
+    let hasLoadedMembers = false;
+
+    // Remember filters
+    let monthKey = toMonthKey(new Date());
+    const savedMonth = localStorage.getItem('ui.monthKey');
+    if(savedMonth && /^\d{4}-\d{2}$/.test(savedMonth)) monthKey = savedMonth;
+    let selectedYear = localStorage.getItem('ui.selectedYear') || '';
+    let allMonthsMode = localStorage.getItem('ui.allMonths') === '1';
+    let gridSearch = '';
+
+    $('#monthPicker').value = monthKey;
+    $('#yearPicker').value = selectedYear;
+    $('#allMonthsChk').checked = allMonthsMode;
+
+    $('#monthPicker').onchange = () => { monthKey = $('#monthPicker').value; localStorage.setItem('ui.monthKey', monthKey); renderAll(); };
+    const yearPicker = $('#yearPicker');
+    yearPicker.onchange = () => { selectedYear = yearPicker.value; localStorage.setItem('ui.selectedYear', selectedYear); renderAll(); };
+    $('#allMonthsChk').onchange = () => { allMonthsMode = $('#allMonthsChk').checked; localStorage.setItem('ui.allMonths', allMonthsMode ? '1' : '0'); renderAll(); };
+
+    // Listen to months
+    onValue(ref(db, MONTHS_PATH), (snap) => {
+      finance.months = snap.val() || {};
+      hasLoadedMonths = true;
+      setSync('ok','connected');
+      refreshYearOptions();
+      renderAll();
+    }, (err) => setSync('bad', String(err?.message||'error')));
+
+    // Listen to members
+    onValue(ref(db, MEMBERS_PATH), (snap) => {
+      membersObj = snap.val() || {};
+      members = Object.entries(membersObj).map(([key,val]) => {
+        const id = (val.idNo||'').trim();
+        const nm = `${val.firstName||''} ${val.lastName||''}`.trim();
+        if(id) memberKeyIndex[id] = key;
+        if(nm) memberKeyIndex[nm] = key;
+        return val;
+      }).sort((a,b) => (parseInt(a.formNo||'0')||0) - (parseInt(b.formNo||'0')||0));
+      hasLoadedMembers = true;
+      renderAll();
+    });
+
+    // Ensure month node
+    async function ensureMonth(mKey){
+      const path = `${MONTHS_PATH}/${mKey}`;
+      const val = (await get(ref(db, path))).val();
+      if(!val){
+        await set(ref(db, path), { payments:{}, donations:{}, expenses:{} });
+      }
+    }
+
+    // Add Entry modal
+    const addModal = $('#addModal');
+    const openAddEntryBtn = $('#openAddEntryBtn');
+    const eType = $('#e-type'), eDate=$('#e-date'), eName=$('#e-name'), eMemberId=$('#e-memberId'),
+          eAmount=$('#e-amount'), eMode=$('#e-mode'), eNote=$('#e-note'), ePhoto=$('#e-photo'), ePhotoUrl=$('#e-photo-url');
+    let editingRef = null; // { month, bucket, id }
+
+    $('#e-cancel').onclick = () => { editingRef = null; closeModal(addModal); };
+    $('#e-save').onclick = () => saveEntry();
+    openAddEntryBtn.onclick = async () => { if(!(await requireUnlock())) return; openAdd(); };
+
+    // Keyboard: handle modals Enter/Escape globally
+    document.addEventListener('keydown', (e) => {
+      const anyOpen = addModal.classList.contains('open') || $('#statsModal').classList.contains('open') || $('#importModal').classList.contains('open') || $('#addMemberModal').classList.contains('open') || $('#pwModal').classList.contains('open') || $('#confirmModal').classList.contains('open');
+      if(!anyOpen) return;
+      if(e.key === 'Escape'){
+        if(addModal.classList.contains('open')) { editingRef=null; closeModal(addModal); }
+        if($('#statsModal').classList.contains('open')) closeModal($('#statsModal'));
+        if($('#importModal').classList.contains('open')) closeModal($('#importModal'));
+        if($('#addMemberModal').classList.contains('open')) closeModal($('#addMemberModal'));
+        if($('#pwModal').classList.contains('open')) closeModal($('#pwModal'));
+        if($('#confirmModal').classList.contains('open')) closeModal($('#confirmModal'));
+      }else if(e.key === 'Enter'){
+        // For Add Entry modal, Enter acts as Save (except textarea)
+        if(addModal.classList.contains('open') && e.target.tagName !== 'TEXTAREA'){
+          e.preventDefault();
+          saveEntry();
+        }
+      }
+    });
+
+    function openAdd(pref={}){
+      eType.value = pref.type || 'membership';
+      eDate.value = pref.date || new Date().toISOString().slice(0,10);
+      eName.value = pref.name || '';
+      eMemberId.value = pref.memberId || '';
+      eAmount.value = pref.amount || '';
+      eMode.value = pref.mode || 'offline';
+      eNote.value = pref.note || '';
+      ePhoto.value=''; ePhotoUrl.value='';
+      openModal(addModal);
+    }
+    $$('#addModal [data-close]').forEach(x => x.addEventListener('click', () => { editingRef=null; closeModal(addModal); }));
+
+    async function compressImage(file, maxW=1200, maxH=1200, quality=0.82){
+      const reader = new FileReader();
+      const data = await new Promise((res,rej)=>{ reader.onload=()=>res(reader.result); reader.onerror=rej; reader.readAsDataURL(file); });
+      const img = new Image(); img.src = data; await new Promise((res,rej)=>{ img.onload=res; img.onerror=rej; });
+      const r = Math.min(maxW/img.width, maxH/img.height, 1);
+      const w = Math.round(img.width*r), h = Math.round(img.height*r);
+      const canvas = document.createElement('canvas'); canvas.width=w; canvas.height=h;
+      const ctx = canvas.getContext('2d'); ctx.drawImage(img,0,0,w,h);
+      return canvas.toDataURL('image/jpeg', quality);
+    }
+
+    async function saveEntry(){
+      if(!(await requireUnlock())) return;
+      const type = eType.value;
+      const dateStr = eDate.value || new Date().toISOString().slice(0,10);
+      const mKey = toMonthKey(dateStr);
+      const amount = parseAmount(eAmount.value);
+      if(!type || !mKey || !(amount>=0)){ showToast('Type, Date and Amount are required', 'warn'); return; }
+
+      const entry = {
+        type, date: dateStr, month:mKey,
+        name: clean(eName.value), memberId: clean(eMemberId.value),
+        amount, mode: eMode.value, note: clean(eNote.value),
+        attachments:[]
+      };
+      if(ePhoto.files[0]) entry.attachments.push(await compressImage(ePhoto.files[0]));
+      if(clean(ePhotoUrl.value)) entry.attachments.push(clean(ePhotoUrl.value));
+
+      const newBucket = type==='membership'?'payments':(type==='donation'?'donations':'expenses');
+
+      // Update existing
+      if(editingRef){
+        const { month: oldMon, bucket: oldBkt, id } = editingRef;
+        const samePath = (oldMon === mKey && oldBkt === newBucket);
+        const data = { id, ...entry, ts: Date.now() };
+        try{
+          if(samePath){
+            await update(ref(db, `${MONTHS_PATH}/${mKey}/${newBucket}/${id}`), data);
+          }else{
+            await ensureMonth(mKey);
+            await set(ref(db, `${MONTHS_PATH}/${mKey}/${newBucket}/${id}`), data);
+            await remove(ref(db, `${MONTHS_PATH}/${oldMon}/${oldBkt}/${id}`));
+          }
+          editingRef = null;
+          closeModal(addModal);
+          showToast('Entry updated', 'success');
+        }catch(err){ showToast('Update failed: ' + (err?.message||err), 'error', 3000); }
+        return;
+      }
+
+      // Create new
+      try{
+        await ensureMonth(mKey);
+        const id = 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2,7);
+        await set(ref(db, `${MONTHS_PATH}/${mKey}/${newBucket}/${id}`), { id, ...entry, ts: Date.now() });
+        closeModal(addModal);
+        showToast('Entry saved', 'success');
+      }catch(err){
+        showToast('Save failed: ' + (err?.message||err), 'error', 3000);
+      }
+    }
+
+    function startEdit(month, bucket, id){
+      const e = finance.months?.[month]?.[bucket]?.[id];
+      if(!e){ showToast('Entry not found', 'error'); return; }
+      openAdd({
+        type: e.type, date: e.date, name: e.name || '', memberId: e.memberId || '',
+        amount: e.amount || '', mode: e.mode || 'offline', note: e.note || ''
+      });
+      editingRef = { month, bucket, id };
+    }
+
+    // Tabs
+    $$('.tab').forEach(t => t.addEventListener('click', () => {
+      $$('.tab').forEach(x=>x.classList.remove('active')); t.classList.add('active');
+      const id = t.dataset.tab; $$('.panel').forEach(p => p.classList.remove('active'));
+      $(`#panel-${id}`).classList.add('active');
+    }));
+
+    // Viewer
+    $('#viewer').onclick = () => { $('#viewer').classList.remove('open'); $('#viewer').setAttribute('aria-hidden','true'); $('#viewerImg').src=''; };
+
+    function objVals(o){ return Object.values(o||{}); }
+    function sum(arr){ return arr.reduce((t,e)=>t+(e.amount||0),0); }
+
+    // Year options
+    function refreshYearOptions(){
+      const yearsSet = new Set(Object.keys(finance.months||{}).map(k => k.slice(0,4)));
+      yearsSet.add(monthKey.slice(0,4));
+      const years = Array.from(yearsSet).filter(Boolean).sort();
+      const prev = yearPicker.value;
+      yearPicker.innerHTML = `<option value="">All</option>` + years.map(y => `<option value="${y}">${y}</option>`).join('');
+      yearPicker.value = selectedYear || prev || '';
+    }
+
+    // Month keys for grid
+    function getGridMonthKeys(){
+      const md = finance.months || {};
+      if(selectedYear){
+        return Array.from({length:12}, (_,i)=>`${selectedYear}-${String(i+1).padStart(2,'0')}`);
+      }else{
+        const keys = new Set(Object.keys(md));
+        keys.add(monthKey);
+        return Array.from(keys).sort();
+      }
+    }
+
+    function getScope(){
+      const keys = (function(){
+        const allKeys = Object.keys(finance.months||{}).sort();
+        if(allMonthsMode){
+          return selectedYear ? allKeys.filter(k => k.startsWith(selectedYear+'-')) : allKeys;
+        }else{
+          if(selectedYear){
+            return allKeys.filter(k => k.startsWith(selectedYear+'-'));
+          }else{
+            return [monthKey];
+          }
+        }
+      })();
+      if(!keys.length){
+        return { payments:[], donations:[], expenses:[] };
+      }
+      if(keys.length===1 && keys[0]===monthKey && !selectedYear && !allMonthsMode){
+        const md = finance.months?.[monthKey] || {};
+        return {
+          payments: objVals(md.payments), donations: objVals(md.donations), expenses: objVals(md.expenses)
+        };
+      }
+      const months = keys.map(k => finance.months[k]).filter(Boolean);
+      return {
+        payments: months.flatMap(m => objVals(m.payments)),
+        donations: months.flatMap(m => objVals(m.donations)),
+        expenses: months.flatMap(m => objVals(m.expenses)),
+      };
+    }
+
+    function renderAll(){
+      refreshLock();
+
+      // Stats
+      const scope = getScope();
+      const tMem = sum(scope.payments), tDon = sum(scope.donations), tExp = sum(scope.expenses);
+      const tAll = tMem + tDon;
+      $('#sMembership').textContent = '₹ ' + fmt(tMem);
+      $('#sDonations').textContent = '₹ ' + fmt(tDon);
+      $('#sIncomeAll').textContent = '₹ ' + fmt(tAll);
+      $('#sExpense').textContent = '₹ ' + fmt(tExp);
+      const sNet = $('#sNet'); const net = tAll - tExp; sNet.textContent = '₹ ' + fmt(net);
+      sNet.classList.toggle('pos', net>=0); sNet.classList.toggle('neg', net<0);
+
+      renderMemberGrid();
+
+      const isLoading = !hasLoadedMonths;
+
+      // Tables with search + delete + edit + totals + add buttons
+      renderTable('#panel-payments', 'Membership (list)', ['Date','Member / ID','Amount','Mode','Note','Actions'], scope.payments, 'payments', true, isLoading);
+      addQuickAdd('#panel-payments', '➕ Add Membership', 'membership');
+
+      renderTable('#panel-donations', 'Donations (Non‑members)', ['Date','Donor','Amount','Mode','Note','Actions'], scope.donations, 'donations', true, isLoading);
+      addQuickAdd('#panel-donations', '➕ Add Donation', 'donation');
+
+      renderTable('#panel-expenses', 'Expenditures', ['Date','Payee / Category','Amount','Mode','Note','Actions'], scope.expenses, 'expenses', true, isLoading);
+      addQuickAdd('#panel-expenses', '➕ Add Expenditure', 'expense');
+
+      const all = [
+        ...scope.payments.map(e=>({...e,_t:'Membership'})),
+        ...scope.donations.map(e=>({...e,_t:'Donation'})),
+        ...scope.expenses.map(e=>({...e,_t:'Expense'})),
+      ].sort((a,b)=> (a.date>b.date?1:-1));
+      renderAllTable('#panel-all', all, isLoading);
+    }
+
+    function addQuickAdd(panelSel, label, type){
+      const panel = $(panelSel);
+      const wrap = document.createElement('div'); wrap.className='controls';
+      const btn = document.createElement('button');
+      btn.className='btn'; btn.textContent = label; btn.setAttribute('aria-label', label);
+      btn.onclick = async () => {
+        if(!(await requireUnlock())) return;
+        const datePref = (monthKey && /^\d{4}-\d{2}$/.test(monthKey)) ? monthKey + '-01' : new Date().toISOString().slice(0,10);
+        openAdd({ type, date: datePref });
+      };
+      wrap.appendChild(btn);
+      panel.appendChild(wrap);
+    }
+
+    // Grid search input binding
+    const gridSearchInput = $('#gridSearch');
+    if(gridSearchInput){
+      gridSearchInput.addEventListener('input', (e) => {
+        gridSearch = (e.target.value || '').toLowerCase().trim();
+        renderMemberGrid();
+      });
+    }
+
+    // Quick chips popover
+    let chipsEl = null;
+    function hideChips(){ if(chipsEl){ chipsEl.remove(); chipsEl=null; } }
+    document.addEventListener('click', (e) => {
+      if(chipsEl && !chipsEl.contains(e.target)) hideChips();
+    });
+
+    async function quickSaveMembership({ mon, id, name, amount }){
+      if(!(await requireUnlock())) return;
+      try{
+        await ensureMonth(mon);
+        const entry = {
+          type:'membership', date: `${mon}-01`, month: mon,
+          name, memberId: id, amount, mode:'offline',
+          note: amount===0 ? 'Not paid (0)' : 'Quick chip', attachments:[]
+        };
+        const newId = 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2,7);
+        await set(ref(db, `${MONTHS_PATH}/${mon}/payments/${newId}`), { id:newId, ...entry, ts: Date.now() });
+        showToast('Saved quick chip', 'success');
+      }catch(err){ showToast('Save failed: ' + (err?.message||err), 'error', 3000); }
+    }
+
+    function showChipsForCell(cell){
+      hideChips();
+      const rect = cell.getBoundingClientRect();
+      chipsEl = document.createElement('div');
+      chipsEl.className='chips-pop';
+      const a0 = document.createElement('button'); a0.className='chipbtn'; a0.textContent='0';
+      const a100 = document.createElement('button'); a100.className='chipbtn'; a100.textContent='₹100';
+      const a150 = document.createElement('button'); a150.className='chipbtn'; a150.textContent='₹150';
+      const a200 = document.createElement('button'); a200.className='chipbtn'; a200.textContent='₹200';
+      const full = document.createElement('button'); full.className='chipbtn'; full.textContent='✎ Full';
+      const close = document.createElement('button'); close.className='chipbtn'; close.textContent='✕';
+
+      const mon = cell.dataset.month;
+      const id = cell.dataset.id;
+      const name = cell.dataset.name;
+
+      a0.onclick   = (e)=>{ e.stopPropagation(); quickSaveMembership({ mon, id, name, amount:0   }); hideChips(); };
+      a100.onclick = (e)=>{ e.stopPropagation(); quickSaveMembership({ mon, id, name, amount:100 }); hideChips(); };
+      a150.onclick = (e)=>{ e.stopPropagation(); quickSaveMembership({ mon, id, name, amount:150 }); hideChips(); };
+      a200.onclick = (e)=>{ e.stopPropagation(); quickSaveMembership({ mon, id, name, amount:200 }); hideChips(); };
+      full.onclick = async (e)=>{ e.stopPropagation(); if(!(await requireUnlock())) return; openAdd({ type:'membership', date: mon+'-01', name, memberId:id }); hideChips(); };
+      close.onclick = (e)=>{ e.stopPropagation(); hideChips(); };
+
+      chipsEl.append(a0,a100,a150,a200,full,close);
+      document.body.appendChild(chipsEl);
+      const top = window.scrollY + rect.top - chipsEl.offsetHeight - 6;
+      const left = window.scrollX + rect.left + Math.max(0, (rect.width - chipsEl.offsetWidth)/2);
+      chipsEl.style.top = Math.max(6, top) + 'px';
+      chipsEl.style.left = Math.max(6, left) + 'px';
+    }
+
+    function renderMemberGrid(){
+      const grid = $('#memberGrid');
+      const monthKeys = getGridMonthKeys();
+      const mdByMonth = finance.months || {};
+
+      // Loading state
+      if(!hasLoadedMembers || !hasLoadedMonths){
+        grid.innerHTML = `<thead><tr><th style="min-width:220px;text-align:left">Member</th>${monthKeys.map(m=>`<th>${m}</th>`).join('')}</tr></thead>
+                          <tbody><tr><td colspan="${1+monthKeys.length}" class="mini" style="text-align:center">Loading…</td></tr></tbody>`;
+        return;
+      }
+
+      let thead = `<thead><tr><th style="min-width:220px;text-align:left">Member</th>${monthKeys.map(m=>`<th>${m}</th>`).join('')}</tr></thead>`;
+      let body = '<tbody>';
+
+      const list = (gridSearch ? members.filter(m => {
+        const name = `${m.firstName||''} ${m.lastName||''}`.trim().toLowerCase();
+        const id = (m.idNo||'').trim().toLowerCase();
+        return name.includes(gridSearch) || id.includes(gridSearch);
+      }) : members);
+
+      list.forEach(m => {
+        const name = `${m.firstName||''} ${m.lastName||''}`.trim();
+        const id = (m.idNo||'').trim();
+        body += `<tr><td style="text-align:left"><a href="#" class="link nameLink" data-name="${esc(name)}" data-id="${esc(id)}">${esc(name)}</a><div class="mini">${esc(id)}</div></td>`;
+        monthKeys.forEach(mon => {
+          const payArr = objVals(mdByMonth[mon]?.payments).filter(p => matchMember(p, id, name));
+          const hasZero = payArr.some(p => (+p.amount||0) === 0);
+          const paidSum = payArr.filter(p => (+p.amount||0) > 0).reduce((t,e)=>t+(e.amount||0),0);
+
+          let cls, label, totalForData = 0;
+          if(paidSum >= 100){
+            cls = amtClass(paidSum);
+            label = `${fmt(paidSum)}`;
+            totalForData = paidSum;
+          }else if(hasZero){
+            cls = 'c0z';
+            label = '0';
+          }else{
+            cls = 'c0';
+            label = '×';
+          }
+
+          body += `<td><div class="cell ${cls}" data-member="${esc(id||name)}" data-name="${esc(name)}" data-id="${esc(id)}" data-month="${mon}" data-total="${totalForData}">${label}</div></td>`;
+        });
+        body += '</tr>';
+      });
+      body += '</tbody>';
+      grid.innerHTML = thead + body;
+
+      // Quick chips on cell click
+      $$('.cell', grid).forEach(cell => {
+        cell.onclick = (e) => {
+          e.stopPropagation();
+          showChipsForCell(cell);
+        };
+      });
+
+      // Name links -> stats modal
+      $$('.nameLink', grid).forEach(a => a.addEventListener('click', e => {
+        e.preventDefault();
+        openMemberStats(a.dataset.id, a.dataset.name);
+      }));
+    }
+    function matchMember(p, id, name){
+      const a = (p.memberId||'').trim(); const b = (p.name||'').trim();
+      if(id && a && a===id) return true;
+      return b && name && b.toLowerCase()===name.toLowerCase();
+    }
+
+    // Tables with name links + search + delete + edit + totals + loading
+    function renderTable(sel, title, headers, rows, bucket, makeLinks=false, isLoading=false){
+      const el = $(sel); el.innerHTML = '';
+      const h = document.createElement('h3'); h.textContent = title; h.style.margin='8px 0'; el.appendChild(h);
+
+      // Search box
+      const searchWrap = document.createElement('div'); searchWrap.className = 'controls';
+      const searchInput = document.createElement('input'); searchInput.type='search'; searchInput.placeholder = 'Search (name, ID, note, amount, mode, date)'; searchInput.setAttribute('aria-label','Search in table');
+      searchWrap.appendChild(searchInput); el.appendChild(searchWrap);
+
+      const wrap = document.createElement('div'); wrap.style.overflow='auto';
+      const table = document.createElement('table');
+
+      if(isLoading){
+        table.innerHTML = `<thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+          <tbody><tr><td colspan="${headers.length}" class="mini" style="text-align:center">Loading…</td></tr></tbody>`;
+        wrap.appendChild(table); el.appendChild(wrap);
+        return;
+      }
+
+      table.innerHTML = `<thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map(r => {
+          const clip = (r.attachments && r.attachments[0]) ? `<a class="clip" data-src="${esc(r.attachments[0])}" title="View receipt">📎</a>` : '';
+          const nameCell = makeLinks
+            ? `<a href="#" class="link nameLink" data-name="${esc(r.name||'')}" data-id="${esc(r.memberId||'')}">${esc(r.name||'')}</a>`
+            : esc(r.name||'');
+          const entryId = esc(r.id || '');
+          const entryMonth = esc(r.month || toMonthKey(r.date||''));
+          const editBtn = (entryId && entryMonth) ? `<a href="#" class="link editBtn" data-id="${entryId}" data-month="${entryMonth}" data-bucket="${bucket}">Edit</a>` : '';
+          const delBtn = (entryId && entryMonth) ? `<a href="#" class="link delBtn" data-id="${entryId}" data-month="${entryMonth}" data-bucket="${bucket}" style="color:#ef4444">Delete</a>` : `<span class="mini" title="Missing id/month">—</span>`;
+          const amt = +r.amount || 0;
+          return `<tr data-search="${esc([r.date, r.name, r.memberId, r.amount, r.mode, r.note].join(' ').toLowerCase())}" data-amount="${amt}">
+            <td>${esc(r.date||'')}</td>
+            <td>${nameCell}</td>
+            <td>₹ ${fmt(amt)}</td>
+            <td>${r.mode?`<span class="badge ${r.mode==='online'?'on':'off'}">${esc(r.mode)}</span>`:''}</td>
+            <td>${esc(r.note||'')}</td>
+            <td class="t-actions" style="display:flex;gap:8px;align-items:center">${clip} ${editBtn} ${delBtn}</td>
+          </tr>`;
+        }).join('')}</tbody>
+        <tfoot><tr>${headers.map((_,i)=> {
+          if(i===0) return `<td>Total</td>`;
+          if(i===2) return `<td id="totalCell">₹ 0</td>`;
+          return `<td></td>`;
+        }).join('')}</tr></tfoot>`;
+
+      wrap.appendChild(table); el.appendChild(wrap);
+
+      const updateTotals = () => {
+        let total = 0;
+        $$('tbody tr', table).forEach(tr => {
+          if(tr.style.display !== 'none') total += +(tr.getAttribute('data-amount')||0);
+        });
+        const tc = $('#totalCell', table);
+        if(tc) tc.textContent = '₹ ' + fmt(total);
+      };
+      updateTotals();
+
+      // Name links: open member stats
+      if(makeLinks){
+        $$('.nameLink', table).forEach(a => a.addEventListener('click', e => {
+          e.preventDefault();
+          openMemberStats(a.dataset.id, a.dataset.name);
+        }));
+      }
+      // Receipt viewer
+      $$('.clip', table).forEach(a => a.addEventListener('click', e => {
+        e.preventDefault(); const src=a.getAttribute('data-src'); if(src){ $('#viewerImg').src = src; $('#viewer').classList.add('open'); $('#viewer').setAttribute('aria-hidden','false'); }
+      }));
+      // Edit handlers
+      $$('.editBtn', table).forEach(a => a.addEventListener('click', async (e) => {
+        e.preventDefault();
+        if(!(await requireUnlock())) return;
+        startEdit(a.getAttribute('data-month'), a.getAttribute('data-bucket'), a.getAttribute('data-id'));
+      }));
+      // Delete handlers
+      $$('.delBtn', table).forEach(a => a.addEventListener('click', async (e) => {
+        e.preventDefault();
+        if(!(await requireUnlock())) return;
+        const id = a.getAttribute('data-id');
+        const mon = a.getAttribute('data-month');
+        const bkt = a.getAttribute('data-bucket');
+        if(!id || !mon || !bkt){ showToast('Cannot delete: missing id/month/bucket', 'error'); return; }
+        const ok = await confirmDialog('Delete this entry permanently?');
+        if(!ok) return;
+        try{
+          await remove(ref(db, `${MONTHS_PATH}/${mon}/${bkt}/${id}`));
+          showToast('Deleted', 'success');
+        }catch(err){
+          showToast('Delete failed: ' + (err?.message||err), 'error', 3000);
+        }
+      }));
+
+      // Search filter + totals
+      searchInput.addEventListener('input', () => {
+        const q = (searchInput.value||'').toLowerCase().trim();
+        $$('tbody tr', table).forEach(tr => {
+          const hay = tr.getAttribute('data-search') || tr.textContent.toLowerCase();
+          tr.style.display = hay.includes(q) ? '' : 'none';
+        });
+        updateTotals();
+      });
+    }
+
+    function renderAllTable(sel, rows, isLoading=false){
+      const el = $(sel); el.innerHTML = '';
+      const h = document.createElement('h3'); h.textContent = 'All entries'; h.style.margin='8px 0'; el.appendChild(h);
+
+      // Search box
+      const searchWrap = document.createElement('div'); searchWrap.className = 'controls';
+      const searchInput = document.createElement('input'); searchInput.type='search'; searchInput.placeholder='Search (type, name, note, amount, mode, date)'; searchInput.setAttribute('aria-label','Search all entries');
+      searchWrap.appendChild(searchInput); el.appendChild(searchWrap);
+
+      const wrap = document.createElement('div'); wrap.style.overflow='auto';
+      const table = document.createElement('table');
+
+      if(isLoading){
+        table.innerHTML = `<thead><tr><th>Type</th><th>Date</th><th>Name</th><th>Amount</th><th>Mode</th><th>Note</th><th></th></tr></thead>
+        <tbody><tr><td colspan="7" class="mini" style="text-align:center">Loading…</td></tr></tbody>`;
+        wrap.appendChild(table); el.appendChild(wrap); return;
+      }
+
+      table.innerHTML = `<thead><tr><th>Type</th><th>Date</th><th>Name</th><th>Amount</th><th>Mode</th><th>Note</th><th></th></tr></thead>
+      <tbody>${rows.map(r=>{
+        const clip = (r.attachments && r.attachments[0]) ? `<a class="clip" data-src="${esc(r.attachments[0])}" title="View receipt">📎</a>` : '';
+        const nameCell = `<a href="#" class="link nameLink" data-name="${esc(r.name||'')}" data-id="${esc(r.memberId||'')}">${esc(r.name||'')}</a>`;
+        const amt = +r.amount || 0;
+        return `<tr data-search="${esc([r._t,r.date,r.name,r.memberId,r.amount,r.mode,r.note].join(' ').toLowerCase())}" data-amount="${amt}">
+          <td>${esc(r._t)}</td>
+          <td>${esc(r.date||'')}</td>
+          <td>${nameCell}</td>
+          <td>₹ ${fmt(amt)}</td>
+          <td>${r.mode?`<span class="badge ${r.mode==='online'?'on':'off'}">${esc(r.mode)}</span>`:''}</td>
+          <td>${esc(r.note||'')}</td>
+          <td>${clip}</td>
+        </tr>`;
+      }).join('')}</tbody>
+      <tfoot><tr><td>Total</td><td></td><td></td><td id="totalAll">₹ 0</td><td></td><td></td><td></td></tr></tfoot>`;
+      wrap.appendChild(table); el.appendChild(wrap);
+
+      $$('.nameLink', table).forEach(a => a.addEventListener('click', e => {
+        e.preventDefault();
+        openMemberStats(a.dataset.id, a.dataset.name);
+      }));
+      $$('.clip', table).forEach(a => a.addEventListener('click', e => {
+        e.preventDefault(); const src=a.getAttribute('data-src'); if(src){ $('#viewerImg').src = src; $('#viewer').classList.add('open'); $('#viewer').setAttribute('aria-hidden','false'); }
+      }));
+
+      const updateTotals = () => {
+        let total = 0;
+        $$('tbody tr', table).forEach(tr => {
+          if(tr.style.display !== 'none') total += +(tr.getAttribute('data-amount')||0);
+        });
+        $('#totalAll', table).textContent = '₹ ' + fmt(total);
+      };
+      updateTotals();
+
+      // Search filter
+      searchInput.addEventListener('input', () => {
+        const q = (searchInput.value||'').toLowerCase().trim();
+        $$('tbody tr', table).forEach(tr => {
+          const hay = tr.getAttribute('data-search') || tr.textContent.toLowerCase();
+          tr.style.display = hay.includes(q) ? '' : 'none';
+        });
+        updateTotals();
+      });
+    }
+
+    // Member stats
+    function parseIssueMonth(s){
+      const m = String(s||'').match(/(\d{1,2})-(\d{1,2})-(\d{2,4})/);
+      if(!m) return '';
+      const dd=m[1].padStart(2,'0'), mm=m[2].padStart(2,'0'), yy=m[3].length===2?('20'+m[3]):m[3];
+      return `${yy}-${mm}`;
+    }
+    function monthsBetween(start, end){
+      const out=[]; if(!start||!end) return out;
+      let [sy,sm]=start.split('-').map(n=>parseInt(n,10));
+      const [ey,em]=end.split('-').map(n=>parseInt(n,10));
+      while(sy<ey || (sy===ey && sm<=em)){ out.push(`${sy}-${String(sm).padStart(2,'0')}`); sm++; if(sm>12){ sm=1; sy++; } }
+      return out;
+    }
+
+    const statsModal = $('#statsModal');
+    $$('#statsModal [data-close]').forEach(x => x.addEventListener('click', () => closeModal(statsModal)));
+
+    function openMemberStats(memberId, displayName){
+      const key = memberId?.trim() || displayName?.trim();
+      const mKey = memberKeyIndex[key] || memberKeyIndex[displayName?.trim()] || memberKeyIndex[memberId?.trim()];
+      const m = mKey ? membersObj[mKey] : null;
+      if(!m){ showToast('This name is not in the member list', 'warn'); return; }
+
+      const monthsKeys = Object.keys(finance.months||{}).sort();
+      const byMonth = new Map();
+      monthsKeys.forEach(k => {
+        const arr = objVals(finance.months?.[k]?.payments).filter(p => {
+          const pk = (p.memberId||'').trim() || (p.name||'').trim();
+          return pk === ((m.idNo||'').trim() || (`${m.firstName||''} ${m.lastName||''}`.trim()));
+        });
+        const hasZero = arr.some(e => (+e.amount||0) === 0);
+        const totPaidPos = arr.filter(e => (+e.amount||0) > 0).reduce((t,e)=>t+(e.amount||0),0);
+        const tot = totPaidPos >= 100 ? totPaidPos : 0;
+        byMonth.set(k, { total:tot, entries:arr, hasZero });
+      });
+      const totals = Array.from(byMonth.values()).reduce((t,v)=>t+v.total,0);
+      const paidMonths = Array.from(byMonth.values()).filter(v=>v.total>=100).length;
+
+      let notPaidMonths = 'N/A';
+      if(!EXCLUDE_NOT_PAID_IDS.has((m.idNo||'').trim())){
+        notPaidMonths = Array.from(byMonth.values()).filter(v => v.hasZero).length;
+      }
+
+      const avg = paidMonths ? (totals/paidMonths) : 0;
+      const firstPay = (() => {
+        let first=null; monthsKeys.forEach(k => { (byMonth.get(k)?.entries||[]).forEach(e => { if((+e.amount||0)>0 && (!first || e.date < first.date)) first = e; }); }); return first;
+      })();
+      const lastPay = (() => {
+        let last=null; monthsKeys.forEach(k => { (byMonth.get(k)?.entries||[]).forEach(e => { if((+e.amount||0)>0 && (!last || e.date > last.date)) last = e; }); }); return last;
+      })();
+
+      $('#statsTitle').textContent = `${m.firstName||''} ${m.lastName||''}`.trim();
+      $('#statsBody').innerHTML = `
+        <div class="stats" style="margin-top:0">
+          <div class="stat"><div class="label">Member ID</div><div class="value">${esc(m.idNo||'-')}</div></div>
+          <div class="stat"><div class="label">Issue date</div><div class="value">${esc(m.issueDate||'-')}</div></div>
+          <div class="stat"><div class="label">Total paid</div><div class="value">₹ ${fmt(totals)}</div></div>
+          <div class="stat"><div class="label">Months paid</div><div class="value">${paidMonths}</div></div>
+          <div class="stat"><div class="label">Months not paid</div><div class="value">${esc(notPaidMonths)}</div></div>
+          <div class="stat"><div class="label">Average (paid months)</div><div class="value">₹ ${fmt(avg)}</div></div>
+        </div>
+        <div style="margin:10px 0">
+          <div class="mini">First payment: ${firstPay?`${esc(firstPay.date)} · ₹ ${fmt(firstPay.amount||0)} · ${esc(firstPay.mode||'')}`:'-'}</div>
+          <div class="mini">Last payment: ${lastPay?`${esc(lastPay.date)} · ₹ ${fmt(lastPay.amount||0)} · ${esc(lastPay.mode||'')}`:'-'}</div>
+        </div>
+        <h4 style="margin:8px 0">Monthly breakdown</h4>
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Month</th><th>Total (grid rule)</th><th>Entries</th></tr></thead>
+            <tbody>
+              ${monthsKeys.map(k => {
+                const v = byMonth.get(k)||{total:0, entries:[], hasZero:false};
+                const cls = v.total ? amtClass(v.total) : (v.hasZero ? 'c0z' : 'c0');
+                const lab = v.total ? `₹ ${fmt(v.total)}` : (v.hasZero ? '0' : '×');
+                const items = v.entries.map(e => `${esc(e.date)} · ₹ ${fmt(e.amount||0)} · ${esc(e.mode||'')}`).join('<br>');
+                return `<tr><td>${k}</td><td><span class="cell ${cls}" style="display:inline-block;padding:2px 8px">${lab}</span></td><td>${items||'-'}</td></tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      openModal(statsModal);
+    }
+
+    // Import (OCR)
+    const importModal = $('#importModal');
+    $('#openImportBtn').onclick = async () => { if(!(await requireUnlock())) return; openModal(importModal); };
+    $$('#importModal [data-close]').forEach(x => x.addEventListener('click', () => closeModal(importModal)));
+    $('#runOcrBtn').onclick = async () => {
+      const files = $('#ocrFiles').files;
+      if(!files.length){ showToast('Choose images first', 'warn'); return; }
+      const { createWorker } = window.Tesseract || {};
+      if(!createWorker){ showToast('Tesseract not loaded. Include tesseract.js if needed.', 'warn', 2500); return; }
+      const worker = await createWorker('eng');
+      $('#ocrText').value = '';
+      for(const f of files){
+        const { data:{ text } } = await worker.recognize(f);
+        $('#ocrText').value += '\n-----\n' + text.trim();
+      }
+      await worker.terminate();
+      showToast('OCR complete', 'success');
+    };
+
+    // Export CSV (scope-aware)
+    $('#exportBtn').onclick = () => {
+      const scope = getScope();
+      const rows = [];
+      const pushRows = (arr,type) => arr.forEach(e => rows.push([type,e.date,e.name||'',e.memberId||'',e.amount,e.mode||'',(e.note||'').replace(/,/g,';')]));
+      pushRows(scope.payments,'membership'); pushRows(scope.donations,'donation'); pushRows(scope.expenses,'expense');
+      const csv = 'type,date,name,memberId,amount,mode,note\n' + rows.map(r=>r.join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `finance-${$('#allMonthsChk').checked ? (selectedYear ? selectedYear : 'ALL') : (selectedYear ? selectedYear : monthKey)}.csv`;
+      a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      showToast('Exported CSV', 'success');
+    };
+
+    // Export arrears CSV
+    $('#arrearsBtn').onclick = () => exportArrearsCSV();
+    function exportArrearsCSV(){
+      const monthsKeys = Object.keys(finance.months||{}).sort();
+      if(!monthsKeys.length){ showToast('No data to analyze', 'warn'); return; }
+      const end = monthsKeys[monthsKeys.length-1];
+      const rows = [];
+      members.forEach(m => {
+        const id = (m.idNo||'').trim();
+        if(EXCLUDE_NOT_PAID_IDS.has(id)) return;
+        const name = `${m.firstName||''} ${m.lastName||''}`.trim();
+        const mdMap = new Map();
+        monthsKeys.forEach(k => {
+          const arr = objVals(finance.months?.[k]?.payments).filter(p => matchMember(p, id, name));
+          const tot = sum(arr);
+          mdMap.set(k, tot);
+        });
+        const start = parseIssueMonth(m.issueDate||'') || monthsKeys[0];
+        const applicable = monthsBetween(start, end);
+        const unpaid = applicable.filter(k => (mdMap.get(k)||0) < 100);
+        if(unpaid.length){
+          rows.push([id, name, unpaid.length, start, end, unpaid.join(' ')]);
+        }
+      });
+      rows.sort((a,b)=> b[2]-a[2]);
+      const csv = 'memberId,name,unpaidCount,from,to,months\n' + rows.map(r=>r.map(v=>String(v).replace(/,/g,';')).join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `arrears-${selectedYear || 'ALL'}.csv`;
+      a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      showToast('Exported arrears CSV', 'success');
+    }
+
+    // Add Member modal wiring
+    const addMemberModal = $('#addMemberModal');
+    const openAddMemberBtn = $('#openAddMemberBtn');
+    const mFirst = $('#m-first'), mLast = $('#m-last'), mId = $('#m-id'), mForm = $('#m-form'), mIssue = $('#m-issue');
+
+    if(openAddMemberBtn){
+      openAddMemberBtn.onclick = async () => {
+        if(!(await requireUnlock())) return;
+        mFirst.value = ''; mLast.value = ''; mId.value=''; mForm.value=''; mIssue.value='';
+        openModal(addMemberModal);
+      };
+    }
+    $('#m-cancel').onclick = () => closeModal(addMemberModal);
+    $$('#addMemberModal [data-close]').forEach(x => x.addEventListener('click', () => closeModal(addMemberModal)));
+
+    $('#m-save').onclick = async () => {
+      if(!(await requireUnlock())) return;
+      const idNo = (mId.value||'').trim();
+      const firstName = (mFirst.value||'').trim();
+      const lastName = (mLast.value||'').trim();
+      const formNo = (mForm.value||'').trim();
+      const issueDate = (mIssue.value||'').trim();
+
+      if(!idNo || !firstName){ showToast('Member ID and First name are required', 'warn'); return; }
+
+      // Avoid duplicate Member ID
+      if(memberKeyIndex[idNo]){
+        const ok = await confirmDialog('A member with this Member ID already exists. Add anyway?');
+        if(!ok) return;
+      }
+
+      try{
+        const key = 'mem-' + Date.now() + '-' + Math.random().toString(36).slice(2,7);
+        await set(ref(db, `${MEMBERS_PATH}/${key}`), {
+          idNo, firstName, lastName, formNo, issueDate, ts: Date.now()
+        });
+        closeModal(addMemberModal);
+        showToast('Member added', 'success');
+      }catch(err){
+        showToast('Failed to add member: ' + (err?.message||err), 'error', 3000);
+      }
+    };
+
+    // ONE-TIME seed (donations + expenses)
+    (async function seedFromImagesOnce(){
+      try{
+        const flagRef = ref(db, `${ROOT}/seedFlags/imagesSet1`);
+        const done = (await get(flagRef)).val();
+        if(done) return;
+
+        const donations = [
+          { date:'2025-06-01', name:'Gopa Ghosh', amount:300, mode:'offline', note:'from image 1' },
+          { date:'2025-07-18', name:'Sarbani Roy', amount:100, mode:'offline', note:'from image 1' },
+          { date:'2025-07-18', name:'Sumana Majunder', amount:100, mode:'offline', note:'from image 1' },
+        ];
+        const expenses = [
+          ['2025-05-10',100,'Biscuit','Qty 24'],
+          ['2025-05-17',75,'Egg','Qty 11'],
+          ['2025-05-18',10,'Biscuit','Qty 2'],
+          ['2025-05-24',200,'Soyabin','Qty 24'],
+          ['2025-05-25',49,'Egg','Qty 7'],
+          ['2025-05-31',108,'Biscuit','Qty 24'],
+          ['2025-05-31',160,'Cake','Qty 24'],
+          ['2025-06-01',108,'Egg','Qty 23'],
+          ['2025-06-08',135,'Other','*** (unclear)'],
+          ['2025-06-14',60,'Soyabin','Qty 7'],
+          ['2025-06-15',77,'Egg','Qty 11'],
+          ['2025-06-21',108,'Biscuit','Qty 12'],
+          ['2025-06-22',90,'Egg','Qty 13'],
+          ['2025-07-06',100,'Soyabin','Qty 12'],
+          ['2025-07-12',108,'Biscuit','Qty 24'],
+          ['2025-07-20',68,'Egg','Qty 9'],
+          ['2025-07-26',100,'Soyabin','Qty 20'],
+          ['2025-07-27',83,'Egg','Qty 11'],
+          ['2025-08-03',75,'Egg','Qty 10'],
+          ['2025-08-05',10,'Xerox','Qty 10'],
+          ['2025-07-26',1400,'Teacher','Salary'],
+        ].map(([date,amount,name,note]) => ({ date, amount, name, note, mode:'offline' }));
+
+        for(const d of donations){
+          const mon = toMonthKey(d.date); await ensureMonth(mon);
+          const id = `don-${d.name.replace(/\s+/g,'_')}-${d.date}-${d.amount}`;
+          await set(ref(db, `${MONTHS_PATH}/${mon}/donations/${id}`), { id, type:'donation', month:mon, ...d, attachments:[], ts: Date.now() });
+        }
+        for(const ex of expenses){
+          const mon = toMonthKey(ex.date); await ensureMonth(mon);
+          const id = `exp-${ex.name.replace(/\s+/g,'_')}-${ex.date}-${ex.amount}`;
+          await set(ref(db, `${MONTHS_PATH}/${mon}/expenses/${id}`), { id, type:'expense', month:mon, name:ex.name, amount:ex.amount, date:ex.date, mode:ex.mode, note:ex.note, attachments:[], ts: Date.now() });
+        }
+        await set(flagRef, true);
+      }catch(e){ console.error('Seed error', e); }
+    })();
+
+    // Register Service Worker for PWA
+    if('serviceWorker' in navigator){
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW register failed', err));
+      });
+    }
+  </script>
+</body>
+</html>

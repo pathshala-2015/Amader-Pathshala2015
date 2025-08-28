@@ -1,0 +1,1498 @@
+```html
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>AMADER PATHSHALA — Attendance</title>
+
+  <!-- Early theme boot (avoid FOUC) -->
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('theme');
+        const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+        const theme = saved || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+      } catch {}
+    })();
+  </script>
+
+  <style>
+    :root{
+      --radius:12px; --shadow:0 8px 24px rgba(0,0,0,.08); --shadow-sm:0 2px 10px rgba(0,0,0,.06);
+      --photo-w:40mm; --photo-h:50mm; --maxw:1150px;
+      --gap-lg:20px; --gap-md:12px; --gap-sm:8px;
+    }
+    html[data-theme="light"]{
+      --bg:#f6f7fb; --elev:#ffffff; --text:#111827; --muted:#6b7280; --line:#e5e7eb;
+      --accent:#2563eb; --accent-2:#7c3aed; --accent-contrast:#ffffff; --th:#f8fafc; --hover:#f3f4f6;
+      --badge-bg:#eef2ff; --badge-text:#111827; --badge-border:#c7d2fe;
+      --danger:#ef4444; --ok:#16a34a;
+      --chip-bg:#eef2ff; --chip-text:#0b3b8f; --chip-border:#c7d2fe;
+      --glow-outer:rgba(37,99,235,.38);
+      --glow-inner:rgba(37,99,235,.22);
+    }
+    html[data-theme="dark"]{
+      --bg:#0f172a; --elev:#0b1220; --text:#e5e7eb; --muted:#9ca3af; --line:#1f2937;
+      --accent:#60a5fa; --accent-2:#a78bfa; --accent-contrast:#06101e; --th:#0b1220; --hover:#111827;
+      --badge-bg:#111827; --badge-text:#e5e7eb; --badge-border:#1f2937;
+      --danger:#f87171; --ok:#34d399;
+      --chip-bg:#1e293b; --chip-text:#93c5fd; --chip-border:#334155;
+      --glow-outer:rgba(96,165,250,.42);
+      --glow-inner:rgba(96,165,250,.24);
+    }
+
+    *{ box-sizing:border-box; }
+    html, body { height: 100%; }
+    body{ margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; background:var(--bg); color:var(--text); }
+    button, input, select, textarea { font: inherit; }
+    .center { text-align:center; }
+    :where(button,[role="button"],a,input,select,textarea):focus-visible{
+      outline:2px solid var(--accent); outline-offset:2px;
+    }
+
+    /* --- Beautiful masthead + info card --- */
+    .masthead{
+      position:relative;
+      background:
+        radial-gradient(1000px 300px at 50% -160px, var(--glow-inner), transparent 60%),
+        linear-gradient(180deg, rgba(0,0,0,.06), transparent 45%),
+        var(--elev);
+      border-bottom:1px solid var(--line);
+    }
+    .masthead-inner{ max-width:var(--maxw); margin:0 auto; padding:28px 14px 22px; }
+
+    .school-row{
+      display:grid;
+      grid-template-columns: 110px 1fr auto;
+      align-items:center;
+      gap:18px;
+    }
+
+    .logo-wrap{ display:flex; justify-content:center; align-items:center; }
+    .school-logo{
+      width:96px; height:96px; border-radius:50%;
+      background:linear-gradient(180deg, var(--elev), var(--hover));
+      border:1px solid var(--line);
+      box-shadow:0 8px 24px rgba(0,0,0,.18), inset 0 0 0 1px rgba(255,255,255,.04);
+      position:relative; overflow:hidden; transform:translateZ(0);
+    }
+    .school-logo::before{
+      content:""; position:absolute; inset:-3px; border-radius:50%;
+      background:conic-gradient(from 220deg, var(--accent), var(--accent-2), var(--accent));
+      filter:blur(8px); opacity:.28; z-index:0;
+    }
+    .school-logo img{ position:relative; z-index:1; width:100%; height:100%; object-fit:cover; border-radius:50%; }
+    .school-logo:hover{ transform:translateY(-2px); transition:transform .18s ease; }
+
+    .headline-wrap{ display:flex; flex-direction:column; align-items:center; gap:8px; }
+    .school-title{
+      margin:0;
+      font-size:clamp(24px, 5.5vw, 44px);
+      font-weight:1000; letter-spacing:.9px; text-align:center;
+      background:linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip:text; background-clip:text; color:transparent;
+      text-shadow:0 0 6px var(--glow-outer), 0 0 10px var(--glow-outer);
+    }
+    .school-title::after{
+      content:""; display:block; height:3px; width:110px; margin:8px auto 0;
+      border-radius:999px;
+      background:linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity:.55;
+    }
+    .school-controls{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:center; }
+    .school-controls .btn{ box-shadow:var(--shadow-sm); }
+
+    /* Glass card for info */
+    .school-card{
+      margin-top:18px;
+      border:1px solid var(--line);
+      border-radius:16px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      box-shadow:
+        0 10px 30px rgba(0,0,0,.18),
+        inset 0 1px 0 rgba(255,255,255,.06);
+      padding:18px 18px 14px;
+      backdrop-filter:saturate(120%) blur(6px);
+    }
+
+    /* Info lines: icon • label • value */
+    .school-info{ display:grid; grid-template-columns:1fr; gap:10px; }
+    .info-line{
+      display:grid;
+      grid-template-columns: 26px 140px 1fr;
+      gap:12px; align-items:center;
+      padding:10px 10px;
+      border:1px dashed transparent;
+      border-radius:10px;
+    }
+    .info-line:hover{
+      border-color:var(--line);
+      background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+    }
+    .info-icon{ font-size:18px; opacity:.85; transform:translateY(1px); }
+    .info-line b{
+      text-transform:uppercase; letter-spacing:.6px;
+      color:var(--text);
+      white-space:nowrap;
+    }
+    .info-line span{ color:var(--text); }
+
+    /* Edit block inside the card */
+    .info-edit{ margin-top:12px; padding-top:12px; border-top:1px dashed var(--line); display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .info-edit .full{ grid-column:1 / -1; }
+    .info-actions{ display:flex; justify-content:flex-end; gap:8px; }
+
+    /* Completely hide native file input under the heading */
+    .hidden-file { display:none !important; }
+
+    /* Controls header */
+    .controls{ background:var(--elev); border-bottom:1px solid var(--line); box-shadow:var(--shadow-sm); position:sticky; top:0; z-index:30; }
+    .controls-inner{ max-width:var(--maxw); margin:0 auto; padding:10px 14px; display:grid; grid-template-columns: 1fr auto; gap:var(--gap-sm); align-items:center; }
+    .title{ font-size:18px; font-weight:900; }
+    .class-label{
+      display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px;
+      background:linear-gradient(90deg, var(--accent), var(--accent-2));
+      color:#fff; font-weight:900; letter-spacing:.4px;
+      text-shadow:0 0 4px var(--glow-outer), 0 0 8px var(--glow-outer);
+      box-shadow:0 0 0 2px rgba(255,255,255,.12), 0 0 12px var(--glow-outer), inset 0 0 12px var(--glow-inner);
+      white-space:nowrap;
+      justify-self:end;
+    }
+    .controls-row{ grid-column:1 / -1; display:flex; gap:var(--gap-sm); align-items:center; flex-wrap:wrap; }
+    .controls-row label{ display:flex; align-items:center; gap:8px; color:var(--muted); }
+    input[type="date"], input[type="text"], input[type="tel"], input[type="month"], textarea{
+      padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:transparent; color:var(--text);
+    }
+
+    .btn, button{ padding:10px 12px; border-radius:10px; cursor:pointer; font-weight:700; border:1px solid transparent; background:var(--accent); color:var(--accent-contrast); }
+    .btn.secondary, button.secondary{ background:transparent; color:var(--text); border-color:var(--line); }
+    .cloud{ display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px; border:1px solid var(--line); font-weight:700; }
+    .cloud.online{ background:rgba(22,163,74,.14); color:var(--ok); border-color:var(--ok); }
+    .cloud.offline{ background:rgba(239,68,68,.14); color:var(--danger); border-color:var(--danger); }
+
+    /* Class chips */
+    .chips{ background:var(--elev); border-bottom:1px solid var(--line); position:sticky; top:66px; z-index:20; }
+    .chips-inner{ max-width:var(--maxw); margin:0 auto; padding:10px 14px; display:flex; gap:8px; overflow-x:auto; white-space:nowrap; scrollbar-width:thin; }
+    .chip{
+      flex:0 0 auto; padding:10px 14px; border-radius:999px;
+      border:1px solid var(--chip-border); background:var(--chip-bg); color:var(--chip-text);
+      cursor:pointer; font-weight:800; font-size:14px;
+      box-shadow:0 2px 6px rgba(0,0,0,.08); transition: all .15s ease;
+    }
+    .chip:hover{ transform:translateY(-1px); box-shadow:0 4px 10px rgba(0,0,0,.12); }
+    .chip.active{
+      background:linear-gradient(90deg, var(--accent), var(--accent-2));
+      color:#fff; border-color:transparent; box-shadow:0 6px 16px rgba(0,0,0,.18);
+    }
+
+    main{ max-width:var(--maxw); margin:var(--gap-lg) auto 90px; padding:0 14px; }
+    .card{ background:var(--elev); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; }
+    .card-header{ display:flex; flex-wrap:wrap; gap:var(--gap-md); align-items:center; padding:14px 16px; font-weight:800; background:linear-gradient(to bottom, rgba(0,0,0,0.02), transparent); }
+    .badges{ margin-left:auto; display:flex; gap:8px; }
+    .badge{ background:var(--badge-bg); color:var(--badge-text); border:1px solid var(--badge-border); padding:2px 8px; border-radius:999px; font-size:12px; font-weight:800; }
+    .section{ padding:12px 16px 16px; border-top:1px solid var(--line); }
+    .row{ display:flex; gap:var(--gap-sm); flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+    .spacer{ flex:1 1 auto; }
+
+    table{ width:100%; border-collapse:separate; border-spacing:0; }
+    th, td{ border:1px solid var(--line); padding:8px 10px; text-align:left; }
+    th{ background:var(--th); color:var(--text); }
+    .actions-cell{ text-align:center; width:84px; }
+    .name-btn{ background:transparent; border:none; color:var(--accent); text-decoration:underline; font-weight:800; cursor:pointer; padding:0; }
+
+    .status-cell{ display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; }
+    .status-input{ width:160px; text-align:center; font-weight:800; border:1px solid var(--line); border-radius:10px; padding:10px 6px; background:transparent; color:var(--muted); }
+    .status-input.is-present{ background:rgba(22,163,74,.15); border-color:var(--ok); color:var(--ok); }
+    .status-input.is-absent{ background:rgba(239,68,68,.15); border-color:var(--danger); color:var(--danger); }
+    .chip.small{ padding:8px 10px; font-size:14px; font-weight:800; border-radius:999px; }
+    .chip.present{ background:var(--ok); color:#fff; border-color:transparent; }
+    .chip.absent{ background:var(--danger); color:#fff; border-color:transparent; }
+    .chip.clear{ background:transparent; border:1px solid var(--line); }
+
+    .hint{ color:var(--muted); font-size:13px; margin-top:6px; }
+
+    /* Mobile attendance list (card view) */
+    .att-list{ list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+    .att-card{
+      background:var(--elev); border:1px solid var(--line); border-radius:14px; padding:10px 12px;
+      box-shadow:var(--shadow-sm);
+    }
+    .att-top{ display:flex; align-items:center; gap:10px; }
+    .att-roll{ font-weight:900; width:42px; height:34px; border:1px solid var(--line); border-radius:10px; display:flex; align-items:center; justify-content:center; background:var(--th); }
+    .att-name{ flex:1 1 auto; }
+    .att-status{ display:grid; grid-template-columns:1fr; gap:8px; margin-top:8px; }
+    .att-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+    .att-actions .del{ margin-left:auto; }
+
+    /* Sticky mobile toolbar */
+    .mobile-toolbar{
+      position:fixed; left:50%; transform:translateX(-50%);
+      bottom:10px; z-index:25;
+      display:none; gap:8px; padding:8px;
+      background:linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.06));
+      border:1px solid var(--line); border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.35);
+      backdrop-filter:saturate(120%) blur(8px);
+    }
+    .mobile-toolbar .btn{ padding:10px 12px; }
+
+    .modal-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:center; justify-content:center; padding:20px; z-index:60; }
+    .modal-overlay[data-open="1"]{ display:flex; }
+    .modal{ background:var(--elev); color:var(--text); width:min(1000px, 100%); max-height:92vh; border-radius:12px; box-shadow:var(--shadow); overflow:auto; }
+    .modal-header{ display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid var(--line); font-weight:900; }
+    .modal-body{ display:grid; grid-template-columns: 360px 1fr; gap:var(--gap-md); padding:14px 16px; }
+    .modal-section{ background:transparent; border:1px dashed var(--line); border-radius:10px; padding:12px; }
+    .profile-photo{ display:flex; gap:var(--gap-sm); align-items:flex-start; }
+    .passport{ width:var(--photo-w); height:var(--photo-h); border-radius:6px; background:linear-gradient(135deg,#ddd,#bbb); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; overflow:hidden; }
+    .passport img{ width:100%; height:100%; object-fit:cover; display:block; }
+    .field{ display:flex; flex-direction:column; gap:6px; margin-top:10px; }
+    .grid-2{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+
+    .stat-grid{ display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; }
+    .stat{ border:1px solid var(--line); border-radius:10px; padding:10px; background:var(--th); }
+    .stat .big{ font-size:22px; font-weight:900; }
+    .bar{ height:10px; border-radius:999px; background:var(--hover); overflow:hidden; }
+    .bar > span{ display:block; height:100%; background:linear-gradient(90deg, var(--ok), var(--accent)); width:0%; }
+    .timeline{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+    .dot{ width:14px; height:14px; border-radius:3px; background:#cbd5e1; }
+    .dot.p{ background:var(--ok); } .dot.a{ background:var(--danger); } .dot.u{ background:#9ca3af; }
+
+    .month-controls{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .update-item{ border:1px solid var(--line); border-radius:10px; padding:8px; margin-top:8px; background:var(--th); }
+    .update-head{ display:flex; justify-content:space-between; align-items:center; font-weight:800; }
+    .rating{ font-weight:900; }
+    .update-text{ margin-top:6px; white-space:pre-wrap; }
+
+    .pin-overlay{ position:fixed; inset:0; background:rgba(10,14,25,.8); backdrop-filter: blur(6px); display:none; align-items:center; justify-content:center; z-index:70; }
+    .pin-overlay[data-open="1"]{ display:flex; }
+    .pin-card{
+      width:min(420px, 92vw); background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border:1px solid var(--line); border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,.3); padding:16px; position:relative;
+    }
+    .pin-title{ font-weight:900; text-align:center; margin-bottom:8px; }
+    .pin-dots{ display:flex; justify-content:center; gap:10px; margin:10px 0 14px; }
+    .pin-dot{ width:14px; height:14px; border-radius:9999px; border:2px solid var(--accent); background:transparent; box-shadow:0 0 12px var(--glow-outer); }
+    .pin-dot.filled{ background:linear-gradient(90deg, var(--accent), var(--accent-2)); border-color:transparent; }
+    .pin-grid{ display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; }
+    .pin-btn{ padding:14px 0; border-radius:12px; border:1px solid var(--line); background:var(--elev); color:var(--text); font-weight:900; font-size:18px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.2); }
+    .pin-row{ display:flex; gap:10px; margin-top:10px; }
+    .pin-action{
+      flex:1 1 50%;
+      padding:12px;
+      border-radius:12px;
+      background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+      color:var(--text);
+      border:1px solid rgba(255,255,255,.18);
+      font-weight:900;
+      cursor:pointer;
+      box-shadow:0 3px 10px rgba(0,0,0,.25);
+      transition:transform .1s ease, box-shadow .1s ease, filter .15s ease;
+    }
+    .pin-action:hover{ filter:brightness(1.06); box-shadow:0 6px 14px rgba(0,0,0,.28); }
+    .pin-action:active{ transform:translateY(1px); }
+    .pin-ok{
+      background:linear-gradient(90deg, var(--accent), var(--accent-2));
+      color:#fff; border:0;
+      box-shadow:0 8px 18px rgba(0,0,0,.25), 0 8px 22px var(--glow-inner);
+    }
+    .pin-error{ text-align:center; color:var(--danger); min-height:18px; margin:6px 0 -4px; font-weight:700; }
+    .shake{ animation:shake .35s linear; }
+    @keyframes shake{ 0%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} 100%{transform:translateX(0)} }
+
+    /* Role-gated controls */
+    .requires-teacher, .requires-teacher-block, .requires-admin, .requires-admin-block{ display:none !important; }
+    body[data-role="teacher"] .requires-teacher{ display:inline-flex !important; }
+    body[data-role="teacher"] .requires-teacher-block{ display:block !important; }
+    body[data-role="admin"] .requires-teacher, body[data-role="admin"] .requires-admin{ display:inline-flex !important; }
+    body[data-role="admin"] .requires-teacher-block, body[data-role="admin"] .requires-admin-block{ display:block !important; }
+
+    /* Toasts */
+    .toast-host{ position:fixed; top:16px; right:16px; display:flex; flex-direction:column; gap:10px; z-index:120; pointer-events:none; }
+    .toast{
+      pointer-events:auto; display:flex; align-items:flex-start; gap:10px;
+      background:var(--elev); color:var(--text); border:1px solid var(--line);
+      border-radius:12px; padding:10px 12px; min-width:260px; max-width:360px; box-shadow:var(--shadow);
+      animation:slideIn .18s ease-out;
+    }
+    .toast .icon{ font-size:18px; line-height:1; margin-top:2px; }
+    .toast .body{ flex:1; font-weight:700; }
+    .toast .close{ background:transparent; border:0; color:var(--muted); cursor:pointer; font-weight:900; }
+    .toast.success{ border-color:rgba(16,185,129,.5); box-shadow:0 6px 16px rgba(16,185,129,.18); }
+    .toast.error{ border-color:rgba(239,68,68,.5); box-shadow:0 6px 16px rgba(239,68,68,.18); }
+    .toast.info{ border-color:rgba(59,130,246,.4); box-shadow:0 6px 16px rgba(59,130,246,.18); }
+    .toast.warn{ border-color:rgba(245,158,11,.5); box-shadow:0 6px 16px rgba(245,158,11,.18); }
+    @keyframes slideIn{ from{ opacity:0; transform:translateY(-6px);} to{ opacity:1; transform:translateY(0);} }
+
+    /* Hidden input used to enable mobile keyboard for PIN */
+    .pin-hidden-input { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; bottom: 0; left: 0; }
+
+    @media (max-width:900px){
+      .school-row{ grid-template-columns: 96px 1fr; }
+      .meta-wrap{ display:none; }
+      .modal-body{ grid-template-columns: 1fr; }
+      .stat-grid{ grid-template-columns: repeat(2,1fr); }
+    }
+    @media (max-width:640px){
+      .info-line{ grid-template-columns: 26px 120px 1fr; }
+      .status-input{ width:100%; }
+      .status-cell{ justify-content:flex-start; }
+      .mobile-toolbar{ display:flex; padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 8px); }
+      .hide-sm{ display:none !Important; }
+      /* Larger tap areas on chips */
+      .chip.small{ padding:10px 12px; font-size:15px; }
+      input[type="date"], input[type="text"], input[type="tel"], input[type="month"], textarea{ padding:12px 14px; border-radius:12px; }
+      .btn{ padding:12px 14px; border-radius:12px; }
+    }
+    @media (prefers-reduced-motion: reduce){
+      * { animation: none !important; transition: none !important; }
+    }
+    @media print{
+      .masthead, .controls, .chips, .row .filter, .row .controls, .actions-cell, .hint, .modal-overlay, .pin-overlay, .toast-host, .mobile-toolbar { display:none !important; }
+      .card{ border:none; box-shadow:none; }
+      .passport{ width:var(--photo-w); height:var(--photo-h); }
+      body{ background:#fff; color:#000; }
+    }
+  </style>
+</head>
+
+<body data-role="viewer">
+  <!-- Masthead -->
+  <div class="masthead">
+    <div class="masthead-inner">
+      <div class="school-row">
+        <div class="logo-wrap">
+          <div class="school-logo" id="schoolLogoBox" aria-label="School logo">
+            <span style="font-size:18px; font-weight:900; color:#555;">LOGO</span>
+          </div>
+        </div>
+
+        <div class="headline-wrap">
+          <h1 class="school-title" id="schoolTitle">AMADER PATHSHALA</h1>
+          <div class="school-controls">
+            <label for="schoolLogoInput" class="btn secondary requires-admin">Upload logo</label>
+            <button type="button" id="removeLogoBtn" class="btn secondary requires-admin">Remove logo</button>
+            <input type="file" id="schoolLogoInput" accept="image/*" class="hidden-file" />
+          </div>
+        </div>
+
+        <div class="meta-wrap"></div>
+      </div>
+
+      <div class="school-info school-card">
+        <div class="info-line">
+          <span class="info-icon" aria-hidden="true">📍</span>
+          <b>Address</b>
+          <span id="infoAddress">M.M. DUTTA ROAD, HIJALPUKURIA, HABRA, N 24 PGS, WB</span>
+        </div>
+
+        <div class="info-line">
+          <span class="info-icon" aria-hidden="true">🆔</span>
+          <b>REG.NO</b>
+          <span id="infoReg">150800256-2018</span>
+        </div>
+
+        <div class="info-line">
+          <span class="info-icon" aria-hidden="true">🏫</span>
+          <b>ESTD</b>
+          <span id="infoEstd">2018</span>
+        </div>
+
+        <div class="info-line">
+          <span class="info-icon" aria-hidden="true">📞</span>
+          <b>Contact</b>
+          <span id="infoContact">8001323166</span>
+        </div>
+
+        <div class="info-line">
+          <span class="info-icon" aria-hidden="true">✉️</span>
+          <b>E-mail</b>
+          <span id="infoEmail">amaderpathshala2015@gmail.com</span>
+        </div>
+
+        <!-- Admin edit block -->
+        <div class="info-edit requires-admin-block">
+          <input id="editAddress" class="full" type="text" placeholder="Address" />
+          <input id="editReg" type="text" placeholder="REG.NO" />
+          <input id="editEstd" type="text" placeholder="ESTD" />
+          <input id="editContact" type="text" placeholder="Contact" />
+          <input id="editEmail" class="full" type="text" placeholder="E-mail" />
+          <div class="full info-actions">
+            <button type="button" id="saveSchoolInfo" class="btn requires-admin">Save info</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="controls-inner">
+      <div class="title">Attendance</div>
+      <div id="classLabel" class="class-label">Class 1</div>
+      <div class="controls-row">
+        <label>Date <input type="date" id="dateInput" /></label>
+        <span id="cloudStatus" class="cloud" aria-live="polite" role="status">☁ Checking…</span>
+        <button type="button" id="editLockBtn" class="btn secondary" title="Unlock (Teacher/Admin)">🔒 Locked</button>
+        <button type="button" id="printBtn" class="btn secondary">Print</button>
+        <button type="button" id="themeToggle" class="btn secondary" title="Toggle Light/Dark">🌙 Dark</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Class chips -->
+  <nav class="chips" aria-label="Class navigation">
+    <div id="classNav" class="chips-inner"></div>
+  </nav>
+
+  <main>
+    <div id="view"></div>
+  </main>
+
+  <!-- Mobile bottom toolbar -->
+  <div class="mobile-toolbar">
+    <button type="button" id="presentAll_m" class="btn secondary requires-teacher">Present all</button>
+    <button type="button" id="absentAll_m" class="btn secondary requires-teacher">Absent all</button>
+    <button type="button" id="clearAll_m" class="btn secondary requires-admin">Clear all</button>
+  </div>
+
+  <!-- Student modal -->
+  <div id="modal" class="modal-overlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <div id="modalTitle">Student</div>
+        <button type="button" id="modalClose" class="btn secondary">✖ Close</button>
+      </div>
+      <div class="modal-body">
+        <section class="modal-section" id="profileSection">
+          <div class="profile-photo">
+            <div class="passport" id="passportBox"><span style="font-size:22px; font-weight:900; color:#555;">👤</span></div>
+            <div>
+              <div class="field requires-admin-block">
+                <label for="photoInput">Photo (40mm × 50mm)</label>
+                <input type="file" id="photoInput" accept="image/*" class="requires-admin"/>
+              </div>
+              <div class="field">
+                <button type="button" id="removePhoto" class="btn secondary requires-admin">Remove photo</button>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="nameEdit">Name</label>
+            <input type="text" id="nameEdit" class="requires-admin"/>
+            <div id="nameView" class="hint"></div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="rollView">Roll No</label>
+              <input type="text" id="rollView" disabled />
+            </div>
+            <div class="field">
+              <label for="dobEdit">Date of Birth</label>
+              <input type="date" id="dobEdit" class="requires-admin"/>
+              <div id="dobView" class="hint"></div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="guardianEdit">Guardian Name</label>
+            <input type="text" id="guardianEdit" class="requires-admin"/>
+            <div id="guardianView" class="hint"></div>
+          </div>
+          <div class="field">
+            <label for="phoneEdit">Phone</label>
+            <input type="tel" id="phoneEdit" class="requires-admin" placeholder="+91 98xxxxxxx" />
+            <div id="phoneView" class="hint"></div>
+          </div>
+          <div class="field">
+            <label for="addressEdit">Address</label>
+            <textarea id="addressEdit" rows="2" class="requires-admin"></textarea>
+            <div id="addressView" class="hint"></div>
+          </div>
+          <div class="field">
+            <label for="notesEdit">Notes</label>
+            <textarea id="notesEdit" rows="2" class="requires-admin"></textarea>
+            <div id="notesView" class="hint"></div>
+          </div>
+          <div class="field" style="display:flex; justify-content:flex-end;">
+            <button type="button" id="saveStudent" class="btn requires-admin">Save</button>
+          </div>
+        </section>
+
+        <section class="modal-section" id="statsSection">
+          <div style="font-weight:900; margin-bottom:8px;">Attendance Stats</div>
+          <div class="stat-grid">
+            <div class="stat"><div>Present</div><div class="big" id="statPresent">0</div></div>
+            <div class="stat"><div>Absent</div><div class="big" id="statAbsent">0</div></div>
+            <div class="stat"><div>Attendance rate</div><div class="big" id="statRate">0%</div></div>
+          </div>
+          <div class="field" style="margin-top:10px;">
+            <label>Progress</label>
+            <div class="bar"><span id="rateBar" style="width:0%"></span></div>
+          </div>
+          <div class="field" style="margin-top:10px;">
+            <label>Class average</label>
+            <div id="classAvg">—</div>
+          </div>
+          <div class="field" style="margin-top:10px;">
+            <label>Recent 20 days</label>
+            <div class="timeline" id="timeline"></div>
+          </div>
+
+          <div class="field" style="margin-top:14px; font-weight:900;">Monthly Updates (from Sep 2025)</div>
+          <div class="month-controls">
+            <button type="button" id="prevMonth" class="btn secondary">◀</button>
+            <input id="monthInput" type="month" min="2025-09" />
+            <button type="button" id="nextMonth" class="btn secondary">▶</button>
+            <span id="monthAvg" class="badge">Avg: —</span>
+          </div>
+
+          <div class="requires-teacher-block">
+            <div class="field">
+              <label>Add update (Teacher opinion + rating /10)</label>
+              <div class="grid-2">
+                <input id="monthTeacher" type="text" placeholder="Teacher name" />
+                <input id="monthRating" type="number" min="0" max="10" step="1" placeholder="Rating 0–10" />
+              </div>
+              <textarea id="monthOpinion" rows="3" placeholder="Teacher opinion / remarks"></textarea>
+              <div style="margin-top:8px; display:flex; gap:8px;">
+                <button type="button" id="addMonthly" class="btn">Add monthly update</button>
+              </div>
+            </div>
+          </div>
+          <div id="monthlyList" style="margin-top:8px;"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast host -->
+  <div id="toastHost" class="toast-host" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- PIN unlock overlay -->
+  <div id="pinOverlay" class="pin-overlay" aria-hidden="true">
+    <div class="pin-card" id="pinCard">
+      <div class="pin-title">Enter PIN</div>
+      <div class="pin-dots" id="pinDots">
+        <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+      </div>
+      <!-- Hidden input to bring up mobile keyboard and accept hardware typing -->
+      <input
+        id="pinHiddenInput"
+        class="pin-hidden-input"
+        type="password"
+        inputmode="numeric"
+        pattern="[0-9]*"
+        autocomplete="one-time-code"
+        aria-hidden="true"
+      />
+      <div id="pinError" class="pin-error"></div>
+      <div class="pin-grid" id="pinGrid">
+        <button type="button" class="pin-btn" data-num="1">1</button>
+        <button type="button" class="pin-btn" data-num="2">2</button>
+        <button type="button" class="pin-btn" data-num="3">3</button>
+        <button type="button" class="pin-btn" data-num="4">4</button>
+        <button type="button" class="pin-btn" data-num="5">5</button>
+        <button type="button" class="pin-btn" data-num="6">6</button>
+        <button type="button" class="pin-btn" data-num="7">7</button>
+        <button type="button" class="pin-btn" data-num="8">8</button>
+        <button type="button" class="pin-btn" data-num="9">9</button>
+        <button type="button" class="pin-btn spacer" disabled aria-hidden="true"></button>
+        <button type="button" class="pin-btn" data-num="0">0</button>
+        <button type="button" class="pin-btn spacer" disabled aria-hidden="true"></button>
+      </div>
+      <div class="pin-row">
+        <button type="button" class="pin-action" id="pinBack">← Back</button>
+        <button type="button" class="pin-action" id="pinClear">Clear</button>
+      </div>
+      <div class="pin-row">
+        <button type="button" class="pin-action pin-ok" id="pinSubmit">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    // Safe storage fallback
+    const Storage = (() => {
+      const mem = {}; let ok = true;
+      try { const t='__t__'; localStorage.setItem(t,'1'); localStorage.removeItem(t); } catch { ok=false; }
+      return { get:k=> ok? localStorage.getItem(k): (mem[k]??null),
+               set:(k,v)=>{ if(ok){ try{ localStorage.setItem(k,v); return;}catch{} } mem[k]=v; } };
+    })();
+
+    // Toasts
+    const toastHost = document.getElementById('toastHost');
+    function showToast(message, type='info', timeout=3000){
+      const icons = { success:'✅', error:'❌', info:'ℹ️', warn:'⚠️' };
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.innerHTML = `
+        <div class="icon">${icons[type] || 'ℹ️'}</div>
+        <div class="body">${message}</div>
+        <button class="close" aria-label="Close">×</button>
+      `;
+      toastHost.appendChild(el);
+      const remove = ()=>{ el.style.opacity='0'; el.style.transform='translateY(-6px)'; setTimeout(()=> el.remove(), 180); };
+      const t = setTimeout(remove, timeout);
+      el.querySelector('.close').addEventListener('click', ()=>{ clearTimeout(t); remove(); });
+      return el;
+    }
+    window.showToast = showToast;
+
+    // Keys and PINs
+    const STUDENTS_KEY='studentsByClass_v12';
+    const ATTENDANCE_KEY='attendanceByClass_v12';
+    const MONTHLY_KEY='monthlyUpdatesByClass_v7';
+    const SCHOOL_KEY='schoolInfo_v5';
+    const TEACHER_PASSWORD='2015';
+    const ADMIN_PASSWORD='9733';
+
+    // Elements
+    const dateInput=document.getElementById('dateInput');
+    const classNav=document.getElementById('classNav');
+    const view=document.getElementById('view');
+    const themeToggle=document.getElementById('themeToggle');
+    const classLabel=document.getElementById('classLabel');
+    const editLockBtn=document.getElementById('editLockBtn');
+    const cloudStatus=document.getElementById('cloudStatus');
+
+    // Masthead
+    const schoolLogoBox=document.getElementById('schoolLogoBox');
+    const schoolLogoInput=document.getElementById('schoolLogoInput');
+    const removeLogoBtn=document.getElementById('removeLogoBtn');
+    const schoolTitle=document.getElementById('schoolTitle');
+    const infoAddress=document.getElementById('infoAddress');
+    const infoReg=document.getElementById('infoReg');
+    const infoEstd=document.getElementById('infoEstd');
+    const infoContact=document.getElementById('infoContact');
+    const infoEmail=document.getElementById('infoEmail');
+    const editAddress=document.getElementById('editAddress');
+    const editReg=document.getElementById('editReg');
+    const editEstd=document.getElementById('editEstd');
+    const editContact=document.getElementById('editContact');
+    const editEmail=document.getElementById('editEmail');
+    const saveSchoolInfo=document.getElementById('saveSchoolInfo');
+
+    // Modal elements
+    const modal=document.getElementById('modal');
+    const modalClose=document.getElementById('modalClose');
+    const modalTitle=document.getElementById('modalTitle');
+    const passportBox=document.getElementById('passportBox');
+    const photoInput=document.getElementById('photoInput');
+    const removePhotoBtn=document.getElementById('removePhoto');
+    const nameEdit=document.getElementById('nameEdit');
+    const nameView=document.getElementById('nameView');
+    const rollView=document.getElementById('rollView');
+    const dobEdit=document.getElementById('dobEdit');
+    const dobView=document.getElementById('dobView');
+    const guardianEdit=document.getElementById('guardianEdit');
+    const guardianView=document.getElementById('guardianView');
+    const phoneEdit=document.getElementById('phoneEdit');
+    const phoneView=document.getElementById('phoneView');
+    const addressEdit=document.getElementById('addressEdit');
+    const addressView=document.getElementById('addressView');
+    const notesEdit=document.getElementById('notesEdit');
+    const notesView=document.getElementById('notesView');
+    const saveStudentBtn=document.getElementById('saveStudent');
+
+    const statPresent=document.getElementById('statPresent');
+    const statAbsent=document.getElementById('statAbsent');
+    const statRate=document.getElementById('statRate');
+    const rateBar=document.getElementById('rateBar');
+    const classAvg=document.getElementById('classAvg');
+    const timeline=document.getElementById('timeline');
+
+    const monthInput=document.getElementById('monthInput');
+    const prevMonthBtn=document.getElementById('prevMonth');
+    const nextMonthBtn=document.getElementById('nextMonth');
+    const monthTeacher=document.getElementById('monthTeacher');
+    const monthRating=document.getElementById('monthRating');
+    const monthOpinion=document.getElementById('monthOpinion');
+    const addMonthlyBtn=document.getElementById('addMonthly');
+    const monthlyList=document.getElementById('monthlyList');
+    const monthAvg=document.getElementById('monthAvg');
+
+    // PIN elements
+    const pinOverlay=document.getElementById('pinOverlay');
+    const pinDots=document.getElementById('pinDots');
+    const pinError=document.getElementById('pinError');
+    const pinCard=document.getElementById('pinCard');
+    const pinHiddenInput=document.getElementById('pinHiddenInput');
+
+    // State
+    const CLASSES = Array.from({length:12}, (_,i)=>i+1);
+    let currentClass=1, filters={}, currentStudentId=null, currentMonthlyMonthKey=null;
+    let role='viewer'; // viewer | teacher | admin
+    let lastIsMobile=null;
+    window.firebaseReady = false;
+    window.firebaseConnected = false;
+
+    // Data (local cache)
+    let studentsByClass=loadStudents();
+    let attendanceByClass=loadAttendance();
+    let monthlyUpdatesByClass=loadMonthly();
+    let schoolInfo=loadSchool();
+
+    // Utils
+    const todayISO=()=> new Date().toISOString().slice(0,10);
+    const esc=s=> String(s).replace(/[&<>\"']/g, ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const genId=()=> Math.random().toString(36).slice(2)+Date.now().toString(36);
+    const monthKeyOfDate=d=> d.toISOString().slice(0,7);
+    const nextMonthKey=k=>{ let [y,m]=k.split('-').map(Number); m++; if(m>12){m=1;y++;} return `${y}-${String(m).padStart(2,'0')}`; };
+    const prevMonthKey=k=>{ let [y,m]=k.split('-').map(Number); m--; if(m<1){m=12;y--;} return `${y}-${String(m).padStart(2,'0')}`; };
+    const monthLabel=k=>{ const [y,m]=k.split('-').map(Number); return new Date(y,m-1,1).toLocaleString(undefined,{month:'long',year:'numeric'}); };
+    const clampMonth=k=> k<'2025-09' ? '2025-09' : k;
+    const initials=name=>{
+      name=(name||'').trim();
+      if(!name) return '👤';
+      const p=name.split(/\s+/);
+      return (p[0][0]||'').toUpperCase()+(p[1]?(p[1][0]||'').toUpperCase():'');
+    };
+    const isMobile=()=> window.matchMedia('(max-width:640px)').matches;
+
+    // Role helpers
+    const canTeacher = () => role === 'teacher' || role === 'admin';
+    const canAdmin = () => role === 'admin';
+
+    // Loaders/savers (local + RTDB write if available)
+    function loadSchool(){
+      const raw=Storage.get(SCHOOL_KEY);
+      if(raw) return JSON.parse(raw);
+      return {
+        name:'AMADER PATHSHALA',
+        logo:'',
+        address:'M.M. DUTTA ROAD, HIJALPUKURIA, HABRA, N 24 PGS, WB',
+        reg:'150800256-2018',
+        estd:'2018',
+        contact:'8001323166',
+        email:'amaderpathshala2015@gmail.com'
+      };
+    }
+    function saveSchool(o){
+      Storage.set(SCHOOL_KEY, JSON.stringify(o));
+      if (window.firebaseWrite) window.firebaseWrite(SCHOOL_KEY, o);
+    }
+
+    function ensureStudentsShape(d){
+      CLASSES.forEach(c=>{
+        const k=String(c);
+        if(!Array.isArray(d[k])) d[k]=[];
+        d[k]=d[k].map(s=>({
+          id:s.id||genId(),
+          name:s.name||'',
+          photo:s.photo||'',
+          details:{
+            dob:s.details?.dob||'',
+            guardian:s.details?.guardian||'',
+            phone:s.details?.phone||'',
+            address:s.details?.address||'',
+            notes:s.details?.notes||''
+          }
+        }));
+      });
+    }
+    function loadStudents(){ const raw=Storage.get(STUDENTS_KEY), d=raw?JSON.parse(raw):{}; ensureStudentsShape(d); return d; }
+    function saveStudents(d){
+      Storage.set(STUDENTS_KEY, JSON.stringify(d));
+      if (window.firebaseWrite) window.firebaseWrite(STUDENTS_KEY, d);
+    }
+
+    function loadAttendance(){ const raw=Storage.get(ATTENDANCE_KEY), d=raw?JSON.parse(raw):{}; CLASSES.forEach(c=>{ if(!d[c]) d[c]={}; }); return d; }
+    function saveAttendance(d){
+      Storage.set(ATTENDANCE_KEY, JSON.stringify(d));
+      if (window.firebaseWrite) window.firebaseWrite(ATTENDANCE_KEY, d);
+    }
+    function getAttendanceMap(c,date){ c=String(c); if(!attendanceByClass[c]) attendanceByClass[c]={}; if(!attendanceByClass[c][date]) attendanceByClass[c][date]={}; return attendanceByClass[c][date]; }
+    function setStatus(c,date,id,status){
+      if(!(status==='P'||status==='A'||status==null)) return;
+      const map=getAttendanceMap(c,date);
+      if(status==='P'||status==='A') map[id]=status; else delete map[id];
+      saveAttendance(attendanceByClass);
+    }
+    function presentCount(c,date){ const map=getAttendanceMap(c,date); let n=0; for(const sid in map){ if(map[sid]==='P') n++; } return n; }
+    function classDates(c){ c=String(c); return Object.keys(attendanceByClass[c]||{}).sort(); }
+
+    function loadMonthly(){ const raw=Storage.get(MONTHLY_KEY), d=raw?JSON.parse(raw):{}; CLASSES.forEach(c=>{ if(!d[c]) d[c]={}; }); return d; }
+    function saveMonthly(d){
+      Storage.set(MONTHLY_KEY, JSON.stringify(d));
+      if (window.firebaseWrite) window.firebaseWrite(MONTHLY_KEY, d);
+    }
+    function getMonthlyNode(c,sid){ c=String(c); if(!monthlyUpdatesByClass[c]) monthlyUpdatesByClass[c]={}; if(!monthlyUpdatesByClass[c][sid]) monthlyUpdatesByClass[c][sid]={}; return monthlyUpdatesByClass[c][sid]; }
+    function getMonthlyArr(c,sid,mkey){ const node=getMonthlyNode(c,sid); if(!node[mkey]) node[mkey]=[]; return node[mkey]; }
+    function monthAverage(arr){ if(!arr.length) return null; let sum=0,n=0; arr.forEach(a=>{ const r=Number(a.rating); if(!isNaN(r)){ sum+=r; n++; } }); return n? (sum/n):null; }
+
+    // Cloud status pill
+    function updateCloudStatus(){
+      const online = navigator.onLine;
+      let txt = online ? '☁ Online' : '☁ Offline';
+      if (window.firebaseReady) txt += window.firebaseConnected ? ' • RTDB' : ' • Firebase';
+      cloudStatus.textContent = txt;
+      cloudStatus.classList.toggle('online', online);
+      cloudStatus.classList.toggle('offline', !online);
+    }
+    window.updateCloudStatus = updateCloudStatus;
+
+    // Apply remote updates (watchers)
+    function applyRemoteStudents(d){ d=d||{}; ensureStudentsShape(d); studentsByClass = d; try{Storage.set(STUDENTS_KEY, JSON.stringify(studentsByClass));}catch{} render(); }
+    function applyRemoteAttendance(d){ attendanceByClass = d||{}; CLASSES.forEach(c=>{ if(!attendanceByClass[c]) attendanceByClass[c]={}; }); try{Storage.set(ATTENDANCE_KEY, JSON.stringify(attendanceByClass));}catch{} render(); }
+    function applyRemoteMonthly(d){ monthlyUpdatesByClass = d||{}; CLASSES.forEach(c=>{ if(!monthlyUpdatesByClass[c]) monthlyUpdatesByClass[c]={}; }); try{Storage.set(MONTHLY_KEY, JSON.stringify(monthlyUpdatesByClass));}catch{} if(modal.getAttribute('data-open')==='1') fillMonthlyUI(); }
+    function applyRemoteSchool(o){ o=o||{}; schoolInfo = { ...schoolInfo, ...o }; try{Storage.set(SCHOOL_KEY, JSON.stringify(schoolInfo));}catch{} fillSchoolUI(); }
+    window.applyRemote = { students:applyRemoteStudents, attendance:applyRemoteAttendance, monthly:applyRemoteMonthly, school:applyRemoteSchool };
+
+    // Edit lock UI
+    function updateEditLockUI(){
+      const txt = role==='admin' ? '🔓 Admin unlocked' : role==='teacher' ? '🔓 Teacher unlocked' : '🔒 Locked';
+      editLockBtn.textContent = txt;
+      editLockBtn.title = role==='viewer' ? 'Unlock (Teacher/Admin)' : 'Click to lock';
+      document.body.setAttribute('data-role', role);
+    }
+
+    // Build Nav + Render
+    function buildNav(){
+      classNav.innerHTML = CLASSES
+        .map(c => `<button type="button" class="chip ${c===currentClass?'active':''}" data-jump="${c}">Class ${c}</button>`)
+        .join('');
+    }
+
+    function render(){
+      buildNav();
+      classLabel.textContent = `Class ${currentClass}`;
+      const c = String(currentClass);
+      const date = dateInput.value || todayISO();
+      const list = studentsByClass[c];
+      const att = getAttendanceMap(c,date);
+      const term = (filters[c]||'').toLowerCase();
+      const mobile = isMobile();
+
+      if(!mobile){
+        const rows = list.length ? list.map((s,i)=>{
+          const show = !term || s.name.toLowerCase().includes(term);
+          const st = att[s.id] || '';
+          const cls = st==='P' ? 'status-input is-present' : st==='A' ? 'status-input is-absent' : 'status-input';
+          const val = st==='P' ? 'Present' : st==='A' ? 'Absent' : '';
+          return `
+            <tr data-id="${esc(s.id)}" data-name="${esc(s.name.toLowerCase())}" style="${show?'':'display:none'}">
+              <td style="width:90px">${i+1}</td>
+              <td><button type="button" class="name-btn" data-id="${esc(s.id)}">${esc(s.name)}</button></td>
+              <td class="center" style="min-width:300px">
+                <div class="status-cell">
+                  <input class="${cls}" type="text" readonly placeholder="Blank" value="${esc(val)}" data-sid="${esc(s.id)}">
+                  <button type="button" class="chip small present" data-act="P" data-sid="${esc(s.id)}">Present</button>
+                  <button type="button" class="chip small absent" data-act="A" data-sid="${esc(s.id)}">Absent</button>
+                  <button type="button" class="chip small clear requires-teacher" data-act="C" data-sid="${esc(s.id)}">Clear</button>
+                </div>
+              </td>
+              <td class="actions-cell hide-sm">
+                <button type="button" class="btn secondary del requires-admin" data-index="${i}">🗑️</button>
+              </td>
+            </tr>
+          `;
+        }).join('') : `<tr><td colspan="4" class="center" style="color:var(--muted)">No students yet. Unlock with Admin PIN to add students.</td></tr>`;
+
+        view.innerHTML = `
+          <div class="card" id="class-${c}">
+            <div class="card-header">
+              <div style="font-size:18px; font-weight:900;">Class ${c}</div>
+              <span class="badges">
+                <span class="badge"><span id="count-students">${list.length}</span> students</span>
+                <span class="badge">Present: <span id="count-present">${presentCount(c,date)}</span></span>
+              </span>
+            </div>
+            <div class="section">
+              <div class="row">
+                <input id="name-input" type="text" placeholder="Student name" class="requires-admin"/>
+                <button type="button" id="addBtn" class="btn requires-admin">Add student</button>
+                <div class="spacer"></div>
+                <div class="filter"><input id="filter-input" type="text" placeholder="Filter in Class ${c}" value="${esc(filters[c]||'')}"/></div>
+                <div class="controls">
+                  <button type="button" id="presentAll" class="btn secondary requires-teacher">Mark all present</button>
+                  <button type="button" id="absentAll" class="btn secondary requires-teacher">Mark all absent</button>
+                  <button type="button" id="clearAll" class="btn secondary requires-admin">Clear all</button>
+                </div>
+              </div>
+
+              <table>
+                <thead>
+                  <tr>
+                    <th class="hide-sm" scope="col" style="width:90px">Roll No</th>
+                    <th scope="col">Student Name</th>
+                    <th scope="col" class="center">Status (${date})</th>
+                    <th scope="col" class="actions-cell hide-sm">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody">${rows}</tbody>
+              </table>
+
+              <div class="hint">
+                Teacher/Admin can mark Present, Absent, or Clear. Clear all is Admin-only.
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        const listItems = list.length ? list.map((s,i)=>{
+          const show = !term || s.name.toLowerCase().includes(term);
+          const st = att[s.id] || '';
+          const cls = st==='P' ? 'status-input is-present' : st==='A' ? 'status-input is-absent' : 'status-input';
+          const val = st==='P' ? 'Present' : st==='A' ? 'Absent' : '';
+          return `
+            <li class="att-card" data-id="${esc(s.id)}" data-name="${esc(s.name.toLowerCase())}" style="${show?'':'display:none'}">
+              <div class="att-top">
+                <div class="att-roll">${i+1}</div>
+                <div class="att-name"><button type="button" class="name-btn" data-id="${esc(s.id)}">${esc(s.name)}</button></div>
+              </div>
+              <div class="att-status">
+                <input class="${cls}" type="text" readonly placeholder="Blank" value="${esc(val)}" data-sid="${esc(s.id)}">
+                <div class="att-actions">
+                  <button type="button" class="chip small present" data-act="P" data-sid="${esc(s.id)}">Present</button>
+                  <button type="button" class="chip small absent" data-act="A" data-sid="${esc(s.id)}">Absent</button>
+                  <button type="button" class="chip small clear requires-teacher" data-act="C" data-sid="${esc(s.id)}">Clear</button>
+                  <button type="button" class="btn secondary del requires-admin" data-index="${i}">🗑</button>
+                </div>
+              </div>
+            </li>
+          `;
+        }).join('') : `<li class="att-card" style="color:var(--muted); text-align:center;">No students yet. Unlock with Admin PIN to add students.</li>`;
+
+        view.innerHTML = `
+          <div class="card" id="class-${c}">
+            <div class="card-header">
+              <div style="font-size:18px; font-weight:900;">Class ${c}</div>
+              <span class="badges">
+                <span class="badge"><span id="count-students">${list.length}</span> students</span>
+                <span class="badge">Present: <span id="count-present">${presentCount(c,date)}</span></span>
+              </span>
+            </div>
+            <div class="section">
+              <div class="row">
+                <input id="name-input" type="text" placeholder="Student name" class="requires-admin" style="flex:1 1 100%;"/>
+                <button type="button" id="addBtn" class="btn requires-admin">Add</button>
+                <div class="filter" style="flex:1 1 100%;"><input id="filter-input" type="text" placeholder="Filter in Class ${c}" value="${esc(filters[c]||'')}" style="width:100%"/></div>
+              </div>
+
+              <ul id="attList" class="att-list">${listItems}</ul>
+
+              <div class="hint">
+                Use the buttons or tap name for profile. Bottom toolbar helps with quick “Present/Absent/Clear all”.
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      updateEditLockUI();
+      fillSchoolUI();
+    }
+
+    function fillSchoolUI(){
+      schoolTitle.textContent = schoolInfo.name || 'AMADER PATHSHALA';
+      infoAddress.textContent = schoolInfo.address || '';
+      infoReg.textContent = schoolInfo.reg || '';
+      infoEstd.textContent = schoolInfo.estd || '';
+      infoContact.textContent = schoolInfo.contact || '';
+      infoEmail.textContent = schoolInfo.email || '';
+      editAddress.value = schoolInfo.address || '';
+      editReg.value = schoolInfo.reg || '';
+      editEstd.value = schoolInfo.estd || '';
+      editContact.value = schoolInfo.contact || '';
+      editEmail.value = schoolInfo.email || '';
+      schoolLogoBox.innerHTML = schoolInfo.logo
+        ? `<img alt="School logo" src="${schoolInfo.logo}">`
+        : `<span style="font-size:18px; font-weight:900; color:#555;">LOGO</span>`;
+    }
+
+    // Actions
+    function addStudent(){
+      if(!canAdmin()) return openPin();
+      const c=String(currentClass);
+      const input=document.getElementById('name-input');
+      const name=(input.value||'').trim();
+      if(!name){ input.focus(); showToast('Enter student name','warn'); return; }
+      studentsByClass[c].push({ id:genId(), name, photo:'', details:{dob:'',guardian:'',phone:'',address:'',notes:''} });
+      saveStudents(studentsByClass); input.value=''; render(); document.getElementById('name-input')?.focus();
+      showToast('Student added','success',1800);
+    }
+    function deleteStudent(idx){
+      if(!canAdmin()) return openPin();
+      const c=String(currentClass); const list=studentsByClass[c]; const s=list[idx]; if(!s) return;
+      if(!confirm(`Delete "${s.name}" from Class ${c}?`)) return;
+      list.splice(idx,1); saveStudents(studentsByClass);
+      Object.keys(attendanceByClass[c]||{}).forEach(d=>{ delete attendanceByClass[c][d][s.id]; }); saveAttendance(attendanceByClass);
+      if(monthlyUpdatesByClass[c]) delete monthlyUpdatesByClass[c][s.id]; saveMonthly(monthlyUpdatesByClass);
+      render();
+      showToast('Student deleted','success',1600);
+    }
+    function setAllStatus(status){
+      const c=String(currentClass), date=dateInput.value||todayISO(), list=studentsByClass[c];
+      if(status==='P' || status==='A'){
+        if(!canTeacher()) return openPin();
+        const map=getAttendanceMap(c,date); list.forEach(s=>map[s.id]=status);
+        saveAttendance(attendanceByClass);
+        render();
+        showToast(`All marked ${status==='P'?'Present':'Absent'}`,'success',1600);
+      } else {
+        if(!canAdmin()) return openPin();
+        const map=getAttendanceMap(c,date); list.forEach(s=>delete map[s.id]);
+        saveAttendance(attendanceByClass);
+        render();
+        showToast('All statuses cleared','info',1600);
+      }
+    }
+
+    // Stats helpers
+    function studentStats(c,sid){
+      c=String(c); const dates=Object.keys(attendanceByClass[c]||{}); let p=0,a=0;
+      dates.forEach(d=>{ const st=attendanceByClass[c][d]?.[sid]; if(st==='P')p++; else if(st==='A')a++; });
+      return { present:p, absent:a, total:p+a, dates:dates.sort() };
+    }
+    function classAverage(c){
+      c=String(c); let present=0,total=0;
+      Object.values(attendanceByClass[c]||{}).forEach(map=>{ for(const sid in map){ if(map[sid]==='P')present++; if(map[sid]==='P'||map[sid]==='A')total++; } });
+      return { rate: total? (present/total):0 };
+    }
+    function lastDates(c,limit){ let d=classDates(c); if(d.length>limit) d=d.slice(d.length-limit); return d; }
+
+    // Modal open/close
+    function openStudentModal(sid){
+      currentStudentId=sid;
+      const c=String(currentClass); const list=studentsByClass[c]; const idx=list.findIndex(x=>x.id===sid); if(idx<0) return;
+      const s=list[idx];
+      modalTitle.textContent = `${s.name} — Class ${c}`;
+      nameEdit.value=s.name||''; nameView.textContent=s.name||''; rollView.value=(idx+1);
+      dobEdit.value=s.details.dob||''; dobView.textContent=s.details.dob||'';
+      guardianEdit.value=s.details.guardian||''; guardianView.textContent=s.details.guardian||'';
+      phoneEdit.value=s.details.phone||''; phoneView.textContent=s.details.phone||'';
+      addressEdit.value=s.details.address||''; addressView.textContent=s.details.address||'';
+      notesEdit.value=s.details.notes||''; notesView.textContent=s.details.notes||'';
+      passportBox.innerHTML = s.photo
+        ? `<img alt="photo" src="${s.photo}">`
+        : `<div style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;font-weight:900;font-size:22px;color:#555;">${initials(s.name)}</div>`;
+
+      const st=studentStats(c,sid);
+      statPresent.textContent=st.present; statAbsent.textContent=st.absent;
+      const rate=st.total?Math.round(st.present*100/st.total):0; statRate.textContent=rate+'%'; rateBar.style.width=rate+'%';
+      const avg=classAverage(c); const avgRate=Math.round(avg.rate*100); const diff=rate-avgRate;
+      classAvg.textContent=`Class average: ${avgRate}% (${diff>=0?'+':''}${diff}% vs class)`;
+      const dates=lastDates(c,20); timeline.innerHTML='';
+      dates.forEach(d=>{
+        const sVal=attendanceByClass[c][d]?.[sid]||'U';
+        const cls=sVal==='P'?'p':sVal==='A'?'a':'u';
+        const dot=document.createElement('div');
+        dot.className=`dot ${cls}`;
+        dot.title=`${d}: ${sVal==='P'?'Present':sVal==='A'?'Absent':'Unmarked'}`;
+        timeline.appendChild(dot);
+      });
+
+      currentMonthlyMonthKey=clampMonth(monthKeyOfDate(new Date())); monthInput.value=currentMonthlyMonthKey; fillMonthlyUI();
+
+      modal.setAttribute('data-open','1'); modal.setAttribute('aria-hidden','false'); updateEditLockUI();
+    }
+    function closeStudentModal(){
+      modal.removeAttribute('data-open'); modal.setAttribute('aria-hidden','true'); currentStudentId=null;
+    }
+
+    function fillMonthlyUI(){
+      const c=String(currentClass), sid=currentStudentId, mkey=clampMonth(monthInput.value||currentMonthlyMonthKey||'2025-09');
+      currentMonthlyMonthKey=mkey; monthInput.value=mkey;
+      const arr=getMonthlyArr(c,sid,mkey); const avg=monthAverage(arr);
+      monthAvg.textContent=avg==null?'Avg: —':`Avg: ${Math.round(avg*10)/10}/10`;
+      monthlyList.innerHTML = arr.length ? arr.map(it=>{
+        const when=new Date(it.ts).toLocaleString();
+        return `
+          <div class="update-item" data-uid="${esc(it.id)}">
+            <div class="update-head">
+              <div>${esc(it.teacher||'')} — <span class="rating">${esc(it.rating)}/10</span></div>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <span class="hint">${esc(when)}</span>
+                <button type="button" class="btn secondary requires-admin" data-del="${esc(it.id)}">Delete</button>
+              </div>
+            </div>
+            <div class="update-text">${esc(it.text||'')}</div>
+          </div>
+        `;
+      }).join('') : `<div class="hint">No updates for ${esc(monthLabel(mkey))}.</div>`;
+    }
+
+    // Theme
+    (function theme(){
+      function setTheme(t){
+        document.documentElement.setAttribute('data-theme',t);
+        document.documentElement.style.colorScheme=t;
+        themeToggle.textContent=(t==='dark')?'☀️ Light':'🌙 Dark';
+        try{ localStorage.setItem('theme',t);}catch{}
+      }
+      themeToggle.addEventListener('click',()=>{
+        const cur=document.documentElement.getAttribute('data-theme')||'light';
+        setTheme(cur==='light'?'dark':'light');
+      });
+    })();
+    window.addEventListener('online', updateCloudStatus);
+    window.addEventListener('offline', updateCloudStatus);
+
+    // Re-render on breakpoint change for best mobile UX
+    lastIsMobile = isMobile();
+    window.addEventListener('resize', () => {
+      const now = isMobile();
+      if (now !== lastIsMobile) { lastIsMobile = now; render(); }
+    });
+
+    // PIN overlay logic
+    let pinBuffer='';
+    function openPin(){
+      pinBuffer=''; updatePinDots(); pinError.textContent='';
+      pinOverlay.setAttribute('data-open','1');
+      setTimeout(()=> pinHiddenInput?.focus(), 50);
+    }
+    function closePin(){
+      pinOverlay.removeAttribute('data-open');
+      pinHiddenInput?.blur();
+    }
+    function updatePinDots(){
+      const dots=pinDots.querySelectorAll('.pin-dot');
+      dots.forEach((d,i)=> d.classList.toggle('filled', i < pinBuffer.length));
+    }
+    function pinFail(){
+      pinError.textContent='Incorrect PIN';
+      pinCard.classList.remove('shake'); void pinCard.offsetWidth; pinCard.classList.add('shake');
+      pinBuffer=''; updatePinDots();
+    }
+    function setRoleAndClose(newRole){
+      role=newRole; updateEditLockUI(); closePin();
+      showToast(newRole==='admin' ? 'Admin unlocked' : 'Teacher unlocked', 'success', 1600);
+    }
+
+    document.getElementById('pinGrid').addEventListener('click', e=>{
+      const b=e.target.closest('[data-num]'); if(!b) return;
+      if(pinBuffer.length<4){ pinBuffer += b.getAttribute('data-num'); updatePinDots(); }
+    });
+    document.getElementById('pinBack').addEventListener('click', ()=>{
+      if(pinBuffer.length){ pinBuffer = pinBuffer.slice(0,-1); updatePinDots(); }
+    });
+    document.getElementById('pinClear').addEventListener('click', ()=>{
+      pinBuffer=''; updatePinDots();
+    });
+    document.getElementById('pinSubmit').addEventListener('click', ()=>{
+      if(pinBuffer===ADMIN_PASSWORD){ setRoleAndClose('admin'); }
+      else if(pinBuffer===TEACHER_PASSWORD){ setRoleAndClose('teacher'); }
+      else { pinFail(); }
+    });
+    pinOverlay.addEventListener('click', e=>{ if(e.target===pinOverlay) closePin(); });
+
+    // Keyboard support for PIN
+    window.addEventListener('keydown', (e) => {
+      if (pinOverlay.getAttribute('data-open') !== '1') return;
+
+      if (e.key >= '0' && e.key <= '9') {
+        if (pinBuffer.length < 4) {
+          pinBuffer += e.key;
+          updatePinDots();
+        }
+        e.preventDefault();
+      } else if (e.key === 'Backspace') {
+        if (pinBuffer.length) {
+          pinBuffer = pinBuffer.slice(0, -1);
+          updatePinDots();
+        }
+        e.preventDefault();
+      } else if (e.key === 'Enter') {
+        if(pinBuffer===ADMIN_PASSWORD){ setRoleAndClose('admin'); }
+        else if(pinBuffer===TEACHER_PASSWORD){ setRoleAndClose('teacher'); }
+        else { pinFail(); }
+        e.preventDefault();
+      } else if (e.key === 'Escape') {
+        closePin();
+        e.preventDefault();
+      }
+    });
+    // Mobile keyboard via hidden input
+    pinHiddenInput.addEventListener('input', (e) => {
+      const digits = (e.target.value || '').replace(/\D/g, '');
+      for (const d of digits) {
+        if (pinBuffer.length < 4) {
+          pinBuffer += d;
+          updatePinDots();
+        }
+      }
+      e.target.value = '';
+    });
+
+    // Edit lock button toggles
+    editLockBtn.addEventListener('click', ()=>{
+      if(role!=='viewer'){ role='viewer'; updateEditLockUI(); showToast('Locked', 'info', 1200); }
+      else openPin();
+    });
+
+    // Date
+    dateInput.addEventListener('change', ()=> render());
+
+    // Chips
+    classNav.addEventListener('click', e=>{
+      const el = e.target.closest?.('[data-jump]'); if(!el) return;
+      currentClass = parseInt(el.getAttribute('data-jump'),10);
+      render();
+      classNav.querySelectorAll('.chip').forEach(ch=> ch.classList.toggle('active', ch===el));
+      document.getElementById('name-input')?.focus();
+    });
+
+    // Header + mobile toolbar buttons
+    function isToolbarBtn(id){ return id==='presentAll' || id==='absentAll' || id==='clearAll' || id==='presentAll_m' || id==='absentAll_m' || id==='clearAll_m'; }
+
+    // View events
+    view.addEventListener('click', e=>{
+      const t=e.target;
+      if(t.id==='addBtn') return addStudent();
+
+      if(isToolbarBtn(t.id)){
+        if(t.id==='presentAll' || t.id==='presentAll_m') return setAllStatus('P');
+        if(t.id==='absentAll' || t.id==='absentAll_m') return setAllStatus('A');
+        if(t.id==='clearAll' || t.id==='clearAll_m') return setAllStatus(null);
+      }
+
+      if(t.classList.contains('del')){
+        const idx=parseInt(t.getAttribute('data-index'),10); if(isNaN(idx)) return;
+        return deleteStudent(idx);
+      }
+      if(t.classList.contains('name-btn')){
+        const sid=t.getAttribute('data-id'); if(sid) return openStudentModal(sid);
+      }
+      if(t.hasAttribute('data-act')){
+        const act=t.getAttribute('data-act'), sid=t.getAttribute('data-sid'), date=dateInput.value||todayISO();
+        if(act==='P' || act==='A'){
+          if(!canTeacher()) return openPin();
+          setStatus(currentClass,date,sid,act);
+        } else if(act==='C'){
+          if(!canTeacher()) return openPin(); // allow teacher to clear single
+          setStatus(currentClass,date,sid,null);
+        }
+        const inp=view.querySelector(`.status-input[data-sid="${CSS.escape(sid)}"]`);
+        if(inp){
+          inp.classList.remove('is-present','is-absent');
+          if(act==='P'){inp.value='Present';inp.classList.add('is-present');}
+          else if(act==='A'){inp.value='Absent';inp.classList.add('is-absent');}
+          else {inp.value='';}
+        }
+        const c=String(currentClass); document.getElementById('count-present').textContent = presentCount(c,date);
+      }
+    });
+
+    // Mobile toolbar click (outside view)
+    document.querySelector('.mobile-toolbar').addEventListener('click', e=>{
+      const t=e.target;
+      if(isToolbarBtn(t.id)){
+        if(t.id==='presentAll_m') return setAllStatus('P');
+        if(t.id==='absentAll_m') return setAllStatus('A');
+        if(t.id==='clearAll_m') return setAllStatus(null);
+      }
+    });
+
+    view.addEventListener('keydown', e=>{
+      if(e.key==='Enter' && e.target.id==='name-input'){
+        e.preventDefault(); addStudent();
+      }
+    });
+
+    // Filter in table or mobile list
+    view.addEventListener('input', e=>{
+      if(e.target.id==='filter-input'){
+        const c=String(currentClass); filters[c]=e.target.value||''; const term=filters[c].toLowerCase();
+        const tbody=document.getElementById('tbody');
+        const attList=document.getElementById('attList');
+        const container = tbody || attList;
+        if(!container) return;
+        const items = container.querySelectorAll(tbody ? 'tr' : 'li.att-card');
+        items.forEach(el=>{
+          const name = el.getAttribute('data-name') || '';
+          el.style.display = (!term || name.includes(term)) ? '' : 'none';
+        });
+      }
+    });
+
+    // Modal events
+    modalClose.addEventListener('click', closeStudentModal);
+    modal.addEventListener('click', e=>{ if(e.target===modal) closeStudentModal(); });
+    photoInput.addEventListener('change', function(){
+      if(!canAdmin()) return openPin();
+      const file=this.files?.[0]; if(!file) return;
+      const r=new FileReader();
+      r.onload=()=>{
+        const c=String(currentClass), list=studentsByClass[c], idx=list.findIndex(x=>x.id===currentStudentId);
+        if(idx<0) return; list[idx].photo=r.result; saveStudents(studentsByClass);
+        passportBox.innerHTML=`<img alt="photo" src="${r.result}">`;
+        showToast('Photo updated','success',1400);
+      };
+      r.readAsDataURL(file);
+    });
+    removePhotoBtn.addEventListener('click', ()=>{
+      if(!canAdmin()) return openPin();
+      const c=String(currentClass), list=studentsByClass[c], idx=list.findIndex(x=>x.id===currentStudentId);
+      if(idx<0) return; list[idx].photo=''; saveStudents(studentsByClass);
+      passportBox.innerHTML=`<div style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;font-weight:900;font-size:22px;color:#555;">${initials(list[idx].name)}</div>`;
+      showToast('Photo removed','info',1400);
+    });
+    saveStudentBtn.addEventListener('click', ()=>{
+      if(!canAdmin()) return openPin();
+      const c=String(currentClass), list=studentsByClass[c], idx=list.findIndex(x=>x.id===currentStudentId); if(idx<0) return;
+      const s=list[idx];
+      s.name=nameEdit.value.trim()||s.name;
+      s.details.dob=dobEdit.value||'';
+      s.details.guardian=guardianEdit.value||'';
+      s.details.phone=phoneEdit.value||'';
+      s.details.address=addressEdit.value||'';
+      s.details.notes=notesEdit.value||'';
+      saveStudents(studentsByClass);
+      render(); openStudentModal(currentStudentId);
+      showToast('Student saved','success',1400);
+    });
+
+    // Monthly
+    monthInput.addEventListener('change', function(){
+      this.value=clampMonth(this.value||'2025-09'); currentMonthlyMonthKey=this.value; fillMonthlyUI();
+    });
+    prevMonthBtn.addEventListener('click', ()=>{
+      currentMonthlyMonthKey=clampMonth(prevMonthKey(currentMonthlyMonthKey||'2025-09')); monthInput.value=currentMonthlyMonthKey; fillMonthlyUI();
+    });
+    nextMonthBtn.addEventListener('click', ()=>{
+      currentMonthlyMonthKey=clampMonth(nextMonthKey(currentMonthlyMonthKey||'2025-09')); monthInput.value=currentMonthlyMonthKey; fillMonthlyUI();
+    });
+    addMonthlyBtn.addEventListener('click', ()=>{
+      if(!canTeacher()) return openPin();
+      const c=String(currentClass), sid=currentStudentId, mkey=clampMonth(monthInput.value||'2025-09');
+      const teacher=monthTeacher.value.trim(), rating=Number(monthRating.value), text=monthOpinion.value.trim();
+      if(!teacher){ showToast('Please enter teacher name','error'); monthTeacher.focus(); return; }
+      if(isNaN(rating)||rating<0||rating>10){ showToast('Rating must be 0–10','error'); monthRating.focus(); return; }
+      const arr=getMonthlyArr(c,sid,mkey);
+      arr.push({id:genId(),ts:Date.now(),teacher,rating,text});
+      saveMonthly(monthlyUpdatesByClass);
+      monthTeacher.value=''; monthRating.value=''; monthOpinion.value='';
+      fillMonthlyUI();
+      showToast('Monthly update added','success',1600);
+    });
+    monthlyList.addEventListener('click', (e)=>{
+      const btn=e.target.closest('[data-del]'); if(!btn) return;
+      if(!canAdmin()) return openPin();
+      const id=btn.getAttribute('data-del'); const c=String(currentClass), sid=currentStudentId, mkey=currentMonthlyMonthKey;
+      const arr=getMonthlyArr(c,sid,mkey); const i=arr.findIndex(x=>x.id===id);
+      if(i>=0){ arr.splice(i,1); saveMonthly(monthlyUpdatesByClass); fillMonthlyUI(); showToast('Monthly update deleted','info',1400); }
+    });
+
+    // School info
+    schoolLogoInput.addEventListener('change', function(){
+      if(!canAdmin()) return openPin();
+      const f=this.files?.[0]; if(!f) return;
+      const r=new FileReader();
+      r.onload=()=>{ schoolInfo.logo=r.result; saveSchool(schoolInfo); fillSchoolUI(); showToast('Logo updated','success',1400); };
+      r.readAsDataURL(f);
+    });
+    removeLogoBtn.addEventListener('click', ()=>{
+      if(!canAdmin()) return openPin();
+      schoolInfo.logo=''; saveSchool(schoolInfo); fillSchoolUI(); showToast('Logo removed','info',1400);
+    });
+    saveSchoolInfo.addEventListener('click', ()=>{
+      if(!canAdmin()) return openPin();
+      schoolInfo.address=editAddress.value.trim();
+      schoolInfo.reg=editReg.value.trim();
+      schoolInfo.estd=editEstd.value.trim();
+      schoolInfo.contact=editContact.value.trim();
+      schoolInfo.email=editEmail.value.trim();
+      saveSchool(schoolInfo); fillSchoolUI(); showToast('School info saved','success',1400);
+    });
+
+    // Init
+    (function init(){
+      dateInput.value=todayISO();
+      buildNav();
+      updateCloudStatus();
+      fillSchoolUI();
+      render();
+    })();
+  </script>
+
+  <!-- Firebase (modular, realtime DB) -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getAnalytics, isSupported } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js';
+    import { getDatabase, ref, set, onValue } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDj2CHCsZGnaw-zvV5fFzAielSu1fyfnWU",
+      authDomain: "chat-38af3.firebaseapp.com",
+      databaseURL: "https://chat-38af3-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "chat-38af3",
+      storageBucket: "chat-38af3.firebasestorage.app",
+      messagingSenderId: "870399874025",
+      appId: "1:870399874025:web:38f5b775567899e57e7178",
+      measurementId: "G-Y48BEE5GS9"
+    };
+
+    const STUDENTS_KEY='studentsByClass_v12';
+    const ATTENDANCE_KEY='attendanceByClass_v12';
+    const MONTHLY_KEY='monthlyUpdatesByClass_v7';
+    const SCHOOL_KEY='schoolInfo_v5';
+
+    (async () => {
+      try {
+        const app = initializeApp(firebaseConfig);
+        if (await isSupported()) getAnalytics(app);
+
+        const db = getDatabase(app);
+        window.firebaseApp = app;
+        window.db = db;
+        window.firebaseReady = true;
+
+        // Helper for writes from non-module script
+        window.firebaseWrite = (key, value) => set(ref(db, key), value);
+
+        // Connection status
+        onValue(ref(db, '.info/connected'), snap => {
+          window.firebaseConnected = !!snap.val();
+          if (typeof window.updateCloudStatus === 'function') window.updateCloudStatus();
+        });
+
+        // Live watchers + error handlers
+        onValue(ref(db, STUDENTS_KEY),
+          snap => window.applyRemote?.students?.(snap.val()),
+          err => window.showToast?.('Firebase students error: '+err?.code,'error',4000)
+        );
+        onValue(ref(db, ATTENDANCE_KEY),
+          snap => window.applyRemote?.attendance?.(snap.val()),
+          err => window.showToast?.('Firebase attendance error: '+err?.code,'error',4000)
+        );
+        onValue(ref(db, MONTHLY_KEY),
+          snap => window.applyRemote?.monthly?.(snap.val()),
+          err => window.showToast?.('Firebase monthly error: '+err?.code,'error',4000)
+        );
+        onValue(ref(db, SCHOOL_KEY),
+          snap => window.applyRemote?.school?.(snap.val()),
+          err => window.showToast?.('Firebase school error: '+err?.code,'error',4000)
+        );
+
+        if (typeof window.updateCloudStatus === 'function') window.updateCloudStatus();
+        window.dispatchEvent(new Event('firebase-ready'));
+      } catch (e) {
+        console.error('Firebase init error:', e);
+        window.firebaseReady = false;
+        if (typeof window.updateCloudStatus === 'function') window.updateCloudStatus();
+        window.dispatchEvent(new CustomEvent('firebase-error', { detail: e }));
+        window.showToast?.('Firebase init failed. Check console.', 'error', 5000);
+      }
+    })();
+  </script>
+
+  <!-- Keep cloud pill synced -->
+  <script>
+    window.addEventListener('firebase-ready', () => {
+      window.firebaseReady = true;
+      updateCloudStatus();
+    });
+    window.addEventListener('firebase-error', () => {
+      window.firebaseReady = false;
+      updateCloudStatus();
+    });
+  </script>
+</body>
+</html>
+```

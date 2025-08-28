@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AMADER PATHSHALA MEMBER DETAILS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg1:#f8fafc; --bg2:#eef2ff; --ink:#0f172a; --muted:#64748b; --border:#e2e8f0;
+      --surface:#ffffffcc; --card:#fff; --accent:#4f46e5; --accent-2:#22d3ee; --chip:#fafafa;
+      --shadow:0 10px 24px rgba(15,23,42,.08); --thumb:#c7d2fe;
+      --ok:#10b981; --warn:#f59e0b; --bad:#ef4444;
+    }
+    [data-theme="dark"]{
+      --bg1:#0b1021; --bg2:#030712; --ink:#e2e8f0; --muted:#94a3b8; --border:#1f2937;
+      --surface:#0b1220ee; --card:#0b1220; --chip:#0d1527; --shadow:0 10px 24px rgba(0,0,0,.35); --thumb:#334155;
+    }
+    *{ box-sizing:border-box }
+    html{ scroll-behavior:smooth }
+    body{ margin:0; font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color:var(--ink);
+      background: linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 100%); }
+    .container{ max-width:1100px; margin:0 auto; padding:28px 16px 80px }
+    header h1{ margin:0 0 6px; font-weight:800; letter-spacing:.2px }
+    header p{ margin:0 0 18px; color:#475569 }
+    .bar{ display:flex; gap:10px; align-items:center; flex-wrap:wrap }
+    .bar input[type="search"]{ flex:1 1 420px; padding:12px 14px; border-radius:12px; border:1px solid var(--border);
+      background:var(--card); color:var(--ink); font-size:16px; box-shadow:0 1px 2px rgba(16,24,40,.05); }
+    .btn{ border:1px solid var(--border); background:var(--card); color:var(--ink);
+      padding:10px 12px; border-radius:12px; cursor:pointer; font-weight:700; display:flex; align-items:center; gap:8px; }
+    .pill{ padding:8px 10px; border-radius:999px; border:1px dashed var(--border); background:var(--card);
+      font-size:12px; color:var(--muted); }
+    .pill.ok{ color:var(--ok) } .pill.warn{ color:var(--warn) } .pill.bad{ color:var(--bad) }
+
+    .list{ margin-top:18px; display:grid; gap:14px; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); }
+    a.person-link{ display:flex; align-items:center; justify-content:space-between; gap:12px;
+      padding:14px; text-decoration:none; color:inherit; border:1px solid var(--border);
+      border-radius:16px; background:var(--surface); backdrop-filter:blur(4px);
+      transition:transform .08s ease, box-shadow .2s ease, border-color .2s ease, background .2s ease;
+      max-height:110px; overflow:auto; }
+    a.person-link:hover{ transform:translateY(-2px); box-shadow:var(--shadow); border-color:#c7d2fe; }
+    a.person-link::-webkit-scrollbar{ width:8px; height:8px }
+    a.person-link::-webkit-scrollbar-thumb{ background:var(--thumb); border-radius:8px }
+    a.person-link{ scrollbar-width:thin; scrollbar-color:var(--thumb) transparent }
+    .person-main{ display:flex; align-items:center; gap:12px; min-width:0; }
+    .thumb{ width:56px; height:56px; border-radius:12px; overflow:hidden; border:1px dashed var(--border);
+      background:var(--chip); display:grid; place-items:center; color:var(--muted); font-size:12px; flex:0 0 auto; }
+    .thumb img{ width:100%; height:100%; object-fit:cover; display:block }
+    .text{ min-width:0 }
+    .text .name{ font-weight:800; font-size:16px; letter-spacing:.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+    .text .meta{ font-size:12.5px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+    .chevron{ color:#94a3b8; flex:0 0 auto }
+
+    /* Add card styling */
+    .add-link{ border-style:dashed; background:linear-gradient(135deg,#fafafa, #fff); }
+    [data-theme="dark"] .add-link{ background:#0c1424; }
+    .add-link .thumb{
+      border-style:solid; background:linear-gradient(135deg, var(--accent), var(--accent-2)); color:#fff; font-size:20px;
+    }
+
+    .modal{ position:fixed; inset:0; display:none; z-index:50 }
+    .modal.open{ display:block }
+    .modal .overlay{ position:absolute; inset:0; background:rgba(2,6,23,.5); backdrop-filter:blur(4px) }
+    .modal .dialog{ position:relative; max-width:900px; margin:5vh auto; background:var(--card); color:var(--ink);
+      border:1px solid var(--border); border-radius:16px; padding:22px 20px 20px;
+      box-shadow:0 12px 40px rgba(15,23,42,.2); display:flex; flex-direction:column; max-height:90vh; }
+    .close{ position:absolute; right:10px; top:10px; border:1px solid var(--border); background:var(--chip);
+      color:var(--ink); border-radius:8px; padding:6px 10px; cursor:pointer; font-weight:800; }
+
+    /* Photo/title row: small column on phones */
+    .top{
+      display:grid;
+      grid-template-columns: clamp(80px, 28vw, 140px) 1fr;
+      gap:16px; align-items:start; margin-bottom:8px; flex:0 0 auto;
+    }
+    @media (max-width:380px){ .top{ grid-template-columns: clamp(72px, 30vw, 120px) 1fr; } }
+    .photo-slot{
+      width:100%; aspect-ratio:3/4; border:1px dashed var(--border); border-radius:12px; overflow:hidden;
+      background:var(--chip); display:grid; place-items:center; color:var(--muted); font-weight:700;
+      max-height:36vh; cursor:zoom-in;
+    }
+    .photo-slot img{ width:100%; height:100%; object-fit:cover; display:block }
+
+    .modal-name{ margin:4px 0 2px; font-size:24px; font-weight:800 }
+    .modal-sub{ color:var(--muted); margin:0 0 8px }
+    .grid{ display:grid; grid-template-columns:repeat(2, 1fr); gap:12px; margin-top:10px; overflow:auto; flex:1; min-height:0; padding-right:6px; }
+    .grid::-webkit-scrollbar{ width:10px }
+    .grid::-webkit-scrollbar-thumb{ background:var(--thumb); border-radius:8px }
+    .grid{ scrollbar-width:thin; scrollbar-color:var(--thumb) transparent }
+    @media (max-width:780px){ .grid{ grid-template-columns:1fr } }
+
+    .field{ border:1px solid var(--border); border-radius:12px; padding:10px 12px; background:var(--chip);
+      min-height:64px; display:flex; flex-direction:column; justify-content:center; }
+    .field .label{ font-size:12px; color:var(--muted); margin-bottom:6px; font-weight:700; text-transform:uppercase; letter-spacing:.4px }
+    .field .value a{ color:var(--accent); text-decoration:none }
+    .field .value a:hover{ text-decoration:underline }
+    .placeholder{ color:var(--muted); }
+    .field input, .field textarea { width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:10px; background:var(--card); color:var(--ink); font:inherit; }
+    .field textarea{ min-height:72px; resize:vertical }
+
+    .actions{ display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; flex:0 0 auto }
+    .actions button{ background:var(--accent); color:#fff; border:none; border-radius:10px; padding:10px 14px; font-weight:700; cursor:pointer; }
+    .actions button.secondary{ background:#0ea5e9 }
+    .actions button.ghost{ background:#e2e8f0; color:#0f172a }
+    [data-theme="dark"] .actions button.ghost{ background:#111827; color:#cbd5e1 }
+    .hint{ font-size:12px; color:#64748b; margin-left:auto; align-self:center }
+
+    /* Fullscreen photo viewer */
+    .photo-zoom{ position:fixed; inset:0; display:none; z-index:60; background:rgba(0,0,0,.9); place-items:center; }
+    .photo-zoom.open{ display:grid; }
+    .photo-zoom img{ max-width:96vw; max-height:96vh; border-radius:10px; }
+
+    /* Add modal styles (reusing field/grid) */
+    .add-title{ margin:0 0 8px; font-size:22px; font-weight:800 }
+    .muted{ color:var(--muted) }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>AMADER PATHSHALA MEMBER DETAILS</h1>
+      <p>Click a first name to view full details. Edit is password protected and changes sync online for everyone.</p>
+      <div class="bar">
+        <input id="search" type="search" placeholder="Search name, phone, email, address..." />
+        <button id="themeToggle" class="btn" title="Toggle light/dark">🌙 Dark</button>
+        <button id="unlockBtn" class="btn" title="Enter password to edit">🔓 Unlock Edit</button>
+        <button id="lockBtn" class="btn" title="Lock editing" style="display:none">🔒 Lock</button>
+        <span id="editBadge" class="pill">Editing: locked</span>
+        <span id="syncBadge" class="pill warn">Cloud: connecting…</span>
+      </div>
+    </header>
+
+    <section id="list" class="list"></section>
+  </main>
+
+  <!-- Member modal -->
+  <div id="modal" class="modal" aria-hidden="true" aria-modal="true" role="dialog">
+    <div class="overlay" data-close></div>
+    <div class="dialog">
+      <button class="close" aria-label="Close" data-close>&times;</button>
+
+      <div class="top">
+        <div class="photo-slot" id="photoSlot"><span>Photo</span></div>
+        <div>
+          <h2 class="modal-name"></h2>
+          <div class="modal-sub"></div>
+        </div>
+      </div>
+
+      <div id="fields" class="grid"></div>
+
+      <div class="actions">
+        <button id="copyBtn">Copy all</button>
+        <button id="mailBtn" class="secondary" style="display:none">Email</button>
+        <button id="callBtn" class="secondary" style="display:none">Call</button>
+        <button id="uploadBtn" class="ghost">Add/Replace Photo</button>
+
+        <button id="editBtn" class="ghost">Edit Details</button>
+        <button id="saveBtn" class="secondary" style="display:none">Save</button>
+        <button id="cancelBtn" class="ghost" style="display:none">Cancel</button>
+
+        <input type="file" id="fileInput" accept="image/*" hidden />
+        <span class="hint">Tip: use the search box to filter by anything</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Member modal -->
+  <div id="addModal" class="modal" aria-hidden="true" aria-modal="true" role="dialog">
+    <div class="overlay" data-close></div>
+    <div class="dialog">
+      <button class="close" aria-label="Close" data-close>&times;</button>
+
+      <h2 class="add-title">Add Member <span class="muted">(password required)</span></h2>
+      <div class="top">
+        <div class="photo-slot" id="addPhotoSlot"><span>Photo</span></div>
+        <div class="muted">Fill details and click Save. Email and Mobile must be unique.</div>
+      </div>
+
+      <form id="addForm" class="grid" autocomplete="off">
+        <div class="field"><div class="label">First Name*</div><input id="add-firstName" required /></div>
+        <div class="field"><div class="label">Last Name</div><input id="add-lastName" /></div>
+
+        <div class="field"><div class="label">Form No</div><input id="add-formNo" /></div>
+        <div class="field"><div class="label">ID No*</div><input id="add-idNo" required /></div>
+
+        <div class="field"><div class="label">Issue Date</div><input id="add-issueDate" placeholder="DD-MM-YYYY" /></div>
+        <div class="field"><div class="label">Date of Birth</div><input id="add-dob" placeholder="DD-MM-YYYY" /></div>
+
+        <div class="field"><div class="label">Father's Name</div><input id="add-father" /></div>
+        <div class="field"><div class="label">Married</div><input id="add-married" placeholder="Yes/No/-" /></div>
+
+        <div class="field"><div class="label">Name of Spouse</div><input id="add-spouse" /></div>
+        <div class="field"><div class="label">Mobile</div><input id="add-phone" placeholder="+91 ..." /></div>
+
+        <div class="field"><div class="label">Email</div><input id="add-email" type="email" /></div>
+        <div class="field"><div class="label">Education</div><input id="add-education" /></div>
+
+        <div class="field"><div class="label">Profession</div><input id="add-profession" /></div>
+        <div class="field"><div class="label">Hobby</div><input id="add-hobby" /></div>
+
+        <div class="field" style="grid-column:1 / -1"><div class="label">Residential Address</div><textarea id="add-resAddress"></textarea></div>
+        <div class="field" style="grid-column:1 / -1"><div class="label">Permanent Address</div><textarea id="add-permAddress"></textarea></div>
+      </form>
+
+      <div class="actions">
+        <button id="addUploadBtn" class="ghost">Upload Photo</button>
+        <input type="file" id="addFileInput" accept="image/*" hidden />
+        <button id="addSaveBtn" class="secondary">Save</button>
+        <button id="addCancelBtn" class="ghost">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen photo viewer -->
+  <div id="photoZoom" class="photo-zoom" aria-hidden="true">
+    <img id="zoomImg" alt="Photo" />
+  </div>
+
+  <script type="module">
+    // Firebase 12.1.0
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
+    import { getDatabase, ref, onValue, set, update, get } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-database.js";
+
+    // Your Firebase config
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDBeIlZctJtnynviCUxYBRoRxeA3a8Ft4c",
+      authDomain: "amader-pathshala-da8eb.firebaseapp.com",
+      databaseURL: "https://amader-pathshala-da8eb-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "amader-pathshala-da8eb",
+      storageBucket: "amader-pathshala-da8eb.firebasestorage.app",
+      messagingSenderId: "842431313384",
+      appId: "1:842431313384:web:6e7383f118c95f844be05d"
+    };
+    const SYNC_PATH = 'amaderPathshala/members';
+    const EDIT_PASSWORD = '9733';
+
+    // Helpers
+    const $ = (s, el=document) => el.querySelector(s);
+    const $$ = (s, el=document) => Array.from(el.querySelectorAll(s));
+    const escapeHtml = str => String(str ?? '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    const clean = v => String(v ?? '').trim();
+    const valOrDash = v => (clean(v).length ? v : '-');
+
+    // Phone/email parsing for uniqueness
+    const splitMulti = s => (s || '').split(/[,\s;/]+/).map(t=>t.trim()).filter(Boolean);
+    const normalizePhone = s => s.replace(/[^\d]/g,''); // digits only
+    const parsePhones = s => splitMulti(s).map(normalizePhone).filter(x=>x.length>=7);
+    const parseEmails = s => splitMulti(s).map(e=>e.toLowerCase());
+
+    // Theme
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const savedTheme = localStorage.getItem('theme');
+    applyTheme(savedTheme || (prefersDark.matches ? 'dark' : 'light'));
+    $('#themeToggle').onclick = () => {
+      const next = (document.documentElement.getAttribute('data-theme') === 'dark') ? 'light' : 'dark';
+      applyTheme(next); localStorage.setItem('theme', next);
+    };
+    function applyTheme(t){ document.documentElement.setAttribute('data-theme', t);
+      $('#themeToggle').textContent = t === 'dark' ? '☀️ Light' : '🌙 Dark'; }
+
+    // Edit lock
+    let editorUnlocked = false;
+    function refreshEditLockUI(){
+      $('#unlockBtn').style.display = editorUnlocked ? 'none' : '';
+      $('#lockBtn').style.display = editorUnlocked ? '' : 'none';
+      $('#editBadge').textContent = `Editing: ${editorUnlocked ? 'unlocked' : 'locked'}`;
+    }
+    function unlockFlow(){
+      const pass = prompt('Enter edit password');
+      if(pass === EDIT_PASSWORD){ editorUnlocked = true; refreshEditLockUI(); alert('Editing unlocked'); }
+      else if(pass !== null){ alert('Wrong password'); }
+    }
+    function ensureUnlocked(){ if(editorUnlocked) return true; const go = confirm('Editing is locked. Unlock now?'); if(go) unlockFlow(); return editorUnlocked; }
+    $('#unlockBtn').onclick = unlockFlow; $('#lockBtn').onclick = () => { editorUnlocked = false; refreshEditLockUI(); };
+
+    // Fields
+    const FIELD_DEFS = [
+      ['firstName','First Name'],['lastName','Last Name'],
+      ['formNo','Form No'],['idNo','ID No'],['issueDate','Issue Date'],['dob','Date of Birth'],
+      ['father',"Father's Name"],['married','Married'],['spouse','Name of Spouse'],
+      ['resAddress','Residential Address'],['permAddress','Permanent Address'],
+      ['phone','Mobile'],['email','Email'],['education','Educational Qualification'],
+      ['profession','Profession'],['hobby','Hobby'],
+    ];
+    const MULTILINE = new Set(['resAddress','permAddress','hobby']);
+
+    // Data: 22 members (same as earlier)
+    let people = [
+      { firstName:"Debanjan", lastName:"Kar", formNo:"11", idNo:"1000111", issueDate:"18-05-2023", dob:"31-10-2002", father:"Debashis Kar", married:"No", spouse:"-", resAddress:"841/13 Kalikata, Ashokenagar, Haripur, N-24-PGS, 743223", permAddress:"841/13 Kalikata, Ashokenagar, Haripur, N-24-PGS, 743223", phone:"+91 6294800971", email:"kardebanjan747@gmail.com", education:"B.Sc", profession:"Student", hobby:"-", photo:"" },
+      { firstName:"Debu", lastName:"Nandi", formNo:"12", idNo:"1000112", issueDate:"18-05-2023", dob:"19-09-1991", father:"Subhas Chandra Nandi", married:"-", spouse:"-", resAddress:"Ashokenagar, N-24-PGS, 743223", permAddress:"-", phone:"+91 8967991885", email:"-", education:"B.A", profession:"-", hobby:"-", photo:"" },
+      { firstName:"Abhishek", lastName:"Kundu", formNo:"13", idNo:"1000113", issueDate:"17-05-2023", dob:"09-11-1987", father:"Ashok Kundu", married:"-", spouse:"-", resAddress:"206/1 Kankpul, Ashokenagar, N-24-PGS", permAddress:"-", phone:"+91 9051093600; 7001152173", email:"kundushek@gmail.com", education:"P.G", profession:"Business", hobby:"Drawing", photo:"" },
+      { firstName:"Suvadip", lastName:"Das", formNo:"14", idNo:"1000114", issueDate:"22-05-2023", dob:"-", father:"-", married:"-", spouse:"-", resAddress:"-", permAddress:"-", phone:"-", email:"-", education:"-", profession:"-", hobby:"-", photo:"" },
+      { firstName:"Ishika", lastName:"Paul", formNo:"15", idNo:"1000115", issueDate:"22-05-2023", dob:"05-03-2002", father:"Milon Kant Paul", married:"No", spouse:"-", resAddress:"Nalonokamore, Haripur, Ashokenagar, N-24-PGS, 743272", permAddress:"-", phone:"-", email:"ishikapaul953@gmail.com", education:"B.Sc", profession:"Student", hobby:"Painting", photo:"" },
+      { firstName:"Sudip", lastName:"Talukdar", formNo:"16", idNo:"1000116", issueDate:"19-04-2023", dob:"16-05-2002", father:"Lt. Dipak Talukdar", married:"-", spouse:"-", resAddress:"82/26, Ashokenagar, N-24-PGS, 743232", permAddress:"-", phone:"+91 9382049790", email:"sudiptalukdarjune29@gmail.com", education:"B.A", profession:"Student", hobby:"-", photo:"" },
+      { firstName:"Rahul", lastName:"Paul", formNo:"17", idNo:"1000117", issueDate:"13-04-2023", dob:"24-10-2002", father:"Arun K. Paul", married:"No", spouse:"-", resAddress:"Kankpul Palli, Ashokenagar, N-24-PGS, 743272", permAddress:"805/5 Kankpul, Ashokenagar, N-24-PGS, 743272", phone:"+91 8918156950; 9046958515", email:"rp8024593@gmail.com", education:"B.Com", profession:"Student", hobby:"-", photo:"" },
+      { firstName:"Aritra", lastName:"Kundu", formNo:"18", idNo:"1000118", issueDate:"-", dob:"-", father:"Swapan Kundu", married:"-", spouse:"-", resAddress:"-", permAddress:"-", phone:"+91 7001533432", email:"-", education:"-", profession:"Business", hobby:"-", photo:"" },
+      { firstName:"Samyabrata", lastName:"Chakrabarty", formNo:"19", idNo:"1000119", issueDate:"10-05-2023", dob:"02-09-2002", father:"Samya Chakrabarty", married:"-", spouse:"-", resAddress:"PL-63/5, Ashokenagar, N-24-PGS, 743272", permAddress:"-", phone:"+91 9148707159; 7044985725", email:"chakrabartysamya420@gmail.com", education:"B.Sc", profession:"-", hobby:"-", photo:"" },
+      { firstName:"Arindam", lastName:"Bose", formNo:"21", idNo:"1000121", issueDate:"10-05-2023", dob:"24-04-2002", father:"Arijit Bose", married:"-", spouse:"-", resAddress:"701/3 Kankpul, Ashokenagar, N-24-PGS", permAddress:"-", phone:"+91 7047354251; 9735722400", email:"arindambas8@gmail.com", education:"Post Graduate", profession:"Teacher", hobby:"-", photo:"" },
+      { firstName:"Dipanjana", lastName:"Bhattacharjee", formNo:"22", idNo:"1000122", issueDate:"12-08-2023", dob:"20-11-2002", father:"Dipankar Bhattacharjee", married:"-", spouse:"-", resAddress:"5/A Rabindra Pally, Ashokenagar, N-24-PGS, 743232", permAddress:"-", phone:"+91 8259841105", email:"dipanjana1978@gmail.com", education:"-", profession:"Student", hobby:"-", photo:"" },
+      { firstName:"Munmun", lastName:"Das", formNo:"23", idNo:"1000123", issueDate:"08-08-2023", dob:"24-Oct", father:"Jatinmoya Guha", married:"-", spouse:"Ashes Das", resAddress:"519/7 Kalyanganj, Ashokenagar, N-24-PGS, 743272", permAddress:"-", phone:"+91 9907772773", email:"munmundu4727@gmail.com", education:"Graduate", profession:"Home Maker", hobby:"Cooking, Singing, Travelling", photo:"" },
+      { firstName:"Srimayee", lastName:"Das", formNo:"24", idNo:"1000124", issueDate:"17-05-2023", dob:"17-12-1994", father:"Himansu Das", married:"-", spouse:"Sourave Lodh", resAddress:"51/57 Kalyanganj, Ashokenagar, N-24-PGS, 743272", permAddress:"-", phone:"+91 8370852773", email:"-", education:"Graduate", profession:"Teacher", hobby:"Travelling", photo:"" },
+      { firstName:"Neha", lastName:"Debnath", formNo:"25", idNo:"1000125", issueDate:"17-05-2023", dob:"29-08-2002", father:"Nikhil Debnath", married:"-", spouse:"-", resAddress:"Kamarthuba, Habra, N-24-PGS, 743263", permAddress:"Habra, Rajpur, N-24-PGS, 743263", phone:"+91 8250210203", email:"nathneha2529@gmail.com", education:"B.B.A", profession:"Student", hobby:"Travelling", photo:"" },
+      { firstName:"Ankita", lastName:"Saha", formNo:"26", idNo:"1000126", issueDate:"15-02-2023", dob:"19-12-2001", father:"Shankarlal Saha", married:"-", spouse:"-", resAddress:"-", permAddress:"-", phone:"+91 9144885051", email:"ankitasha2244@gmail.com", education:"B.Sc", profession:"Student", hobby:"Drawing, Cooking", photo:"" },
+      { firstName:"Bhaskar", lastName:"Brahma", formNo:"27", idNo:"1000127", issueDate:"10-05-2023", dob:"03-05-1969", father:"Ratindra Chandra Brahma", married:"-", spouse:"Sandhya Brahma", resAddress:"584/7 Kalyanganj, Ashokenagar, N-24-PGS, 743272", permAddress:"-", phone:"+91 7908275729", email:"bhaskarbrahma569@gmail.com", education:"Graduate", profession:"Service", hobby:"-", photo:"" },
+      { firstName:"Mouboun", lastName:"Kanjilal", formNo:"28", idNo:"1000128", issueDate:"10-05-2023", dob:"25-06-2002", father:"Manas Kanjilal", married:"-", spouse:"-", resAddress:"Bankola Ganguly More, Ashokenagar, PO Habra, N-24-PGS, 743222", permAddress:"-", phone:"+91 7432972996", email:"moubonkanjilal15@gmail.com", education:"-", profession:"Student", hobby:"-", photo:"" },
+      { firstName:"Arnab", lastName:"Das", formNo:"29", idNo:"1000129", issueDate:"08-07-2023", dob:"05-07-2002", father:"Amal Das", married:"-", spouse:"-", resAddress:"Kalyanganj, Ashokenagar, PO: Kalyanagar, N-24-PGS", permAddress:"-", phone:"+91 8965133055; 906395????", email:"arnabdas5723@gmail.com", education:"B.Tech (IT)", profession:"Software Engineer", hobby:"Reading Story Book", photo:"" },
+      { firstName:"Shantanu", lastName:"Sengupta", formNo:"30", idNo:"1000130", issueDate:"13-08-2023", dob:"29-09-1978", father:"Lt. Pulin Ranjan Sengupta", married:"-", spouse:"Swagata Sengupta", resAddress:"32 Pramalik Sarani, Rabindra Nagar, Dumdum, N-24-PGS, 700065", permAddress:"-", phone:"-", email:"senguptashantanus55@gmail.com", education:"B.Sc, B.Ed", profession:"Teacher", hobby:"-", photo:"" },
+      { firstName:"Silpi", lastName:"Paul", formNo:"31", idNo:"1000131", issueDate:"19-07-2023", dob:"04-03-1981", father:"Dipak Kumar Paul", married:"-", spouse:"-", resAddress:"Dhopap Joy, Khatian, Gobardanga, N-24-PGS, 743273", permAddress:"-", phone:"+91 9832288616", email:"-", education:"M.M. Ed, B.Ed", profession:"Assistant Teacher", hobby:"Reading Story Book", photo:"" },
+      { firstName:"Namrata", lastName:"Biswas", formNo:"32", idNo:"1000132", issueDate:"19-07-2023", dob:"03-05-1986", father:"Nitish Biswas", married:"-", spouse:"-", resAddress:"Nabapalli, Barasat, N-24-PGS, 700126", permAddress:"-", phone:"+91 7041036832", email:"namratabiswas9007@gmail.com", education:"M.Sc, B.Ed", profession:"Assistant Teacher", hobby:"-", photo:"" },
+      { firstName:"Rabin", lastName:"Sil", formNo:"33", idNo:"1000133", issueDate:"19-07-2023", dob:"27-Feb", father:"Ranjit Sil", married:"-", spouse:"-", resAddress:"Simla Sarani, Ashokenagar, N-24-PGS, 743272", permAddress:"-", phone:"+91 8431699880", email:"rabinsiler89@gmail.com", education:"M.Sc, B.Ed", profession:"Assistant Teacher", hobby:"Watching Movie, Singing", photo:"" }
+    ];
+
+    // UI
+    const container = document.getElementById('list');
+    const modal = document.getElementById('modal');
+    const addModal = document.getElementById('addModal');
+    const fieldsGrid = document.getElementById('fields');
+    const syncBadge = $('#syncBadge');
+    const photoSlot = $('#photoSlot');
+    const photoZoom = $('#photoZoom');
+    const zoomImg = $('#zoomImg');
+    const addPhotoSlot = $('#addPhotoSlot');
+    const addFileInput = $('#addFileInput');
+
+    // Build the special "+" card
+    function makeAddCard(){
+      const a = document.createElement('a');
+      a.href = '#';
+      a.className = 'person-link add-link';
+      a.dataset.role = 'add';
+      a.innerHTML = `
+        <div class="person-main">
+          <div class="thumb">+</div>
+          <div class="text">
+            <div class="name">Add Member</div>
+            <div class="meta">Create a new entry</div>
+          </div>
+        </div>
+        <div class="chevron" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M8 10l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>`;
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        if(!ensureUnlocked()) return;
+        openAddModal();
+      });
+      return a;
+    }
+
+    // Render list (add card + members)
+    function personKey(p){ return (p.idNo && p.idNo.trim()) || `${(p.firstName||'').trim()} ${(p.lastName||'').trim()}`.trim(); }
+    function render(list){
+      container.innerHTML = '';
+      container.appendChild(makeAddCard());
+      list.forEach(p => {
+        const a = document.createElement('a');
+        a.href = '#';
+        a.className = 'person-link';
+        Object.entries(p).forEach(([k,v]) => a.dataset[k] = v ?? '');
+        a.dataset.key = personKey(p);
+        const meta = [p.lastName, p.profession].filter(Boolean).join(' · ');
+        a.innerHTML = `
+          <div class="person-main">
+            <div class="thumb">${p.photo ? `<img alt="Photo" src="${escapeHtml(p.photo)}">` : `<span>Photo</span>`}</div>
+            <div class="text">
+              <div class="name">${escapeHtml(p.firstName || '')}</div>
+              <div class="meta">${escapeHtml(meta)}</div>
+            </div>
+          </div>
+          <div class="chevron" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M8 10l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>`;
+        a.addEventListener('click', e => { e.preventDefault(); openModalFrom(a); });
+        container.appendChild(a);
+      });
+    }
+
+    function linkify(label, text){
+      const t = clean(text);
+      if(!t || t === '-') return '<span class="placeholder">-</span>';
+      if(label === 'Email' || /@/.test(t)) return `<a href="mailto:${t}">${escapeHtml(t)}</a>`;
+      if(label === 'Mobile' || /^(\+?\d[\d\s-]{6,})$/.test(t)) { const digits = t.replace(/[^\d+]/g,''); return `<a href="tel:${digits}">${escapeHtml(t)}</a>`; }
+      return escapeHtml(t);
+    }
+    function renderViewFields(a){
+      fieldsGrid.innerHTML = '';
+      FIELD_DEFS.forEach(([key, label]) => {
+        const val = a.dataset[key];
+        const field = document.createElement('div');
+        field.className = 'field';
+        field.innerHTML = `<div class="label">${label}</div><div class="value">${linkify(label, valOrDash(val))}</div>`;
+        fieldsGrid.appendChild(field);
+      });
+    }
+    function buildEditor(a){
+      fieldsGrid.innerHTML = '';
+      FIELD_DEFS.forEach(([key, label]) => {
+        const val = a.dataset[key] ?? '';
+        const field = document.createElement('div');
+        field.className = 'field';
+        const id = 'edit-' + key;
+        const inputEl = MULTILINE.has(key)
+          ? `<textarea id="${id}" placeholder="-">${escapeHtml(val)}</textarea>`
+          : `<input id="${id}" type="${key==='email'?'email':(key==='phone'?'tel':'text')}" value="${escapeHtml(val)}" placeholder="-">`;
+        field.innerHTML = `<div class="label">${label}</div>${inputEl}`;
+        fieldsGrid.appendChild(field);
+      });
+    }
+
+    // Member modal open
+    function openModalFrom(a){
+      const fullName = [a.dataset.firstName, a.dataset.lastName].filter(Boolean).join(' ');
+      $('.modal-name', modal).textContent = fullName || a.dataset.firstName || 'Details';
+      $('.modal-sub', modal).textContent = [a.dataset.profession, a.dataset.education].filter(Boolean).join(' · ');
+
+      // photo + zoom
+      photoSlot.innerHTML = clean(a.dataset.photo) ? `<img alt="Photo" src="${a.dataset.photo}">` : '<span>Photo</span>';
+      photoSlot.onclick = () => {
+        const src = a.dataset.photo; if(!src) return;
+        zoomImg.src = src; photoZoom.classList.add('open'); photoZoom.setAttribute('aria-hidden','false');
+      };
+      photoZoom.onclick = () => { photoZoom.classList.remove('open'); photoZoom.setAttribute('aria-hidden','true'); zoomImg.src=''; };
+
+      renderViewFields(a);
+
+      $('#saveBtn').style.display='none'; $('#cancelBtn').style.display='none'; $('#editBtn').style.display='';
+      $('#mailBtn').style.display = clean(a.dataset.email) && a.dataset.email !== '-' ? '' : 'none';
+      $('#callBtn').style.display = clean(a.dataset.phone) && a.dataset.phone !== '-' ? '' : 'none';
+
+      const uploadBtn = $('#uploadBtn'), fileInput = $('#fileInput');
+      uploadBtn.onclick = () => { if(!ensureUnlocked()) return; fileInput.value=''; fileInput.click(); };
+      fileInput.onchange = async e => {
+        const file = e.target.files?.[0]; if(!file) return;
+        const dataUrl = await compressImage(file);
+        photoSlot.innerHTML = `<img alt="Photo" src="${dataUrl}">`;
+        a.dataset.photo = dataUrl;
+        updateCardThumbByKey(a.dataset.key, dataUrl);
+        await cloudUpsertMember(anchorToMember(a));
+      };
+
+      $('#editBtn').onclick = () => { if(!ensureUnlocked()) return;
+        buildEditor(a); $('#editBtn').style.display='none'; $('#saveBtn').style.display=''; $('#cancelBtn').style.display='';
+        $('#mailBtn').style.display='none'; $('#callBtn').style.display='none';
+      };
+      $('#cancelBtn').onclick = () => openModalFrom(a);
+      $('#saveBtn').onclick = () => saveEdits(a);
+      $('#copyBtn').onclick = () => copyAll(a);
+
+      modal.classList.add('open'); modal.setAttribute('aria-hidden','false');
+    }
+
+    // Add modal open
+    function openAddModal(){
+      // reset fields
+      $('#addForm').reset();
+      addPhotoSlot.innerHTML = '<span>Photo</span>';
+      addModal.classList.add('open'); addModal.setAttribute('aria-hidden','false');
+    }
+
+    // Close modals
+    function closeModal(m){ m.classList.remove('open'); m.setAttribute('aria-hidden','true'); }
+    $$('#modal [data-close]').forEach(el => el.addEventListener('click', () => closeModal(modal)));
+    $$('#addModal [data-close]').forEach(el => el.addEventListener('click', () => closeModal(addModal)));
+    document.addEventListener('keydown', e => { if(e.key === 'Escape'){ closeModal(modal); closeModal(addModal); photoZoom.classList.remove('open'); } });
+
+    // Search (keep Add card visible)
+    $('#search').addEventListener('input', e => {
+      const q = e.target.value.trim().toLowerCase();
+      $$('.person-link', container).forEach(a => {
+        if(a.dataset.role === 'add'){ a.style.display = ''; return; }
+        const hay = Object.values(a.dataset).join(' ').toLowerCase();
+        a.style.display = hay.includes(q) ? '' : 'none';
+      });
+    });
+
+    // Save edits for existing
+    function saveEdits(a){
+      const updated = {};
+      FIELD_DEFS.forEach(([key]) => {
+        const el = document.getElementById('edit-' + key);
+        const v = el ? clean(el.value) : a.dataset[key];
+        updated[key] = v || '-';
+      });
+
+      // Duplicate checks for email/phone (exclude self)
+      const excludeKey = a.dataset.key;
+      if(updated.email && updated.email !== '-'){
+        const lowerNew = parseEmails(updated.email);
+        const emailSet = new Set();
+        people.forEach(p => { if(personKey(p)===excludeKey) return; parseEmails(p.email).forEach(e => emailSet.add(e)); });
+        for(const e of lowerNew){ if(emailSet.has(e)) { alert(`Email already exists: ${e}`); return; } }
+      }
+      if(updated.phone && updated.phone !== '-'){
+        const newPhones = parsePhones(updated.phone);
+        const phoneSet = new Set();
+        people.forEach(p => { if(personKey(p)===excludeKey) return; parsePhones(p.phone).forEach(ph => phoneSet.add(ph)); });
+        for(const ph of newPhones){ if(phoneSet.has(ph)) { alert(`Mobile already exists: ${ph}`); return; } }
+      }
+
+      Object.assign(a.dataset, updated);
+
+      const fullName = [a.dataset.firstName, a.dataset.lastName].filter(Boolean).join(' ');
+      $('.modal-name', modal).textContent = fullName || a.dataset.firstName || 'Details';
+      a.querySelector('.text .name').textContent = a.dataset.firstName || '';
+      a.querySelector('.text .meta').textContent = [a.dataset.lastName, a.dataset.profession].filter(Boolean).join(' · ');
+
+      cloudUpsertMember(anchorToMember(a));
+      renderViewFields(a);
+      $('#editBtn').style.display=''; $('#saveBtn').style.display='none'; $('#cancelBtn').style.display='none';
+    }
+
+    // Copy
+    function copyAll(a){
+      const lines = []; const name = [a.dataset.firstName, a.dataset.lastName].filter(Boolean).join(' ');
+      if(name) lines.push(`Name: ${name}`);
+      FIELD_DEFS.forEach(([key,label]) => { if(key!=='firstName'&&key!=='lastName') lines.push(`${label}: ${valOrDash(a.dataset[key])}`); });
+      navigator.clipboard?.writeText(lines.join('\n'));
+    }
+
+    // Image compression
+    async function compressImage(file, maxW=700, maxH=900, quality=0.86){
+      const reader = new FileReader();
+      const data = await new Promise((res, rej)=>{ reader.onload=()=>res(reader.result); reader.onerror=rej; reader.readAsDataURL(file); });
+      const img = new Image(); img.src = data;
+      await new Promise((res, rej)=>{ img.onload=res; img.onerror=rej; });
+      const r = Math.min(maxW/img.width, maxH/img.height, 1);
+      const w = Math.round(img.width*r), h = Math.round(img.height*r);
+      const canvas = document.createElement('canvas'); canvas.width=w; canvas.height=h;
+      const ctx = canvas.getContext('2d'); ctx.drawImage(img,0,0,w,h);
+      return canvas.toDataURL('image/jpeg', quality);
+    }
+    function updateCardThumbByKey(key, dataUrl){
+      const card = document.querySelector(`.person-link[data-key="${CSS.escape(key)}"]`);
+      if(card){ card.querySelector('.thumb').innerHTML = `<img alt="Photo" src="${dataUrl}">`; card.dataset.photo = dataUrl; }
+    }
+    function anchorToMember(a){ const m = {}; FIELD_DEFS.forEach(([k]) => m[k]=a.dataset[k]||'-'); m.photo=a.dataset.photo||''; return m; }
+
+    // Add modal handlers
+    $('#addUploadBtn').onclick = () => { if(!ensureUnlocked()) return; addFileInput.value=''; addFileInput.click(); };
+    addFileInput.onchange = async e => {
+      const file = e.target.files?.[0]; if(!file) return;
+      const dataUrl = await compressImage(file);
+      addPhotoSlot.innerHTML = `<img alt="Photo" src="${dataUrl}">`;
+      addPhotoSlot.dataset.photo = dataUrl;
+    };
+    $('#addCancelBtn').onclick = () => closeModal(addModal);
+
+    $('#addSaveBtn').onclick = async () => {
+      if(!ensureUnlocked()) return;
+
+      // Collect new member data
+      const m = {};
+      FIELD_DEFS.forEach(([k]) => {
+        const el = document.getElementById('add-' + k);
+        m[k] = valOrDash(el ? el.value : '');
+      });
+      if(m.firstName === '-' || m.idNo === '-') { alert('Please fill First Name and ID No'); return; }
+
+      // Uniqueness: email + phone across all members
+      const newEmails = parseEmails(m.email);
+      const emailSet = new Set();
+      people.forEach(p => parseEmails(p.email).forEach(e => emailSet.add(e)));
+      for(const e of newEmails){ if(emailSet.has(e)) { alert(`Email already exists: ${e}`); return; } }
+
+      const newPhones = parsePhones(m.phone);
+      const phoneSet = new Set();
+      people.forEach(p => parsePhones(p.phone).forEach(ph => phoneSet.add(ph)));
+      for(const ph of newPhones){ if(phoneSet.has(ph)) { alert(`Mobile already exists: ${ph}`); return; } }
+
+      // Photo from add modal (if any)
+      m.photo = addPhotoSlot.dataset.photo || '';
+
+      const key = personKey(m);
+      const existingIdx = people.findIndex(p => personKey(p) === key);
+      if(existingIdx >= 0){
+        const ok = confirm('A member with this ID/Name already exists. Update that member?');
+        if(!ok) return;
+        people[existingIdx] = { ...people[existingIdx], ...m };
+      }else{
+        people.push(m);
+      }
+
+      render(people);
+      await cloudUpsertMember(m);
+      closeModal(addModal);
+      alert(existingIdx >= 0 ? 'Member updated' : 'Member added');
+    };
+
+    // Cloud sync
+    let db = null, cloudReady = false;
+    function setSyncBadge(state, msg){ const el=$('#syncBadge'); el.textContent=`Cloud: ${msg}`; el.classList.remove('ok','warn','bad'); el.classList.add(state); }
+    async function initCloud(){
+      try{
+        const app = initializeApp(FIREBASE_CONFIG);
+        db = getDatabase(app);
+        setSyncBadge('ok','connected');
+        cloudReady = true;
+
+        const pathRef = ref(db, SYNC_PATH);
+        // Merge local -> cloud (once)
+        let current = (await get(pathRef)).val() || {};
+        if(Object.keys(current).length === 0){
+          const seed = {}; people.forEach(p => seed[personKey(p)] = p);
+          await set(pathRef, seed);
+          setSyncBadge('ok','connected · seeded 22');
+        }else{
+          const remoteKeys = new Set(Object.keys(current));
+          const missing = {}; let added = 0;
+          for(const p of people){ const k = personKey(p); if(!remoteKeys.has(k)){ missing[k] = p; added++; } }
+          if(added>0){ await update(pathRef, missing); setSyncBadge('ok',`connected · added ${added}`); }
+        }
+        // Live
+        onValue(pathRef, (snap) => {
+          const data = snap.val(); if(!data) return;
+          const arr = Object.values(data).sort((a,b)=> (parseInt(a.formNo||'0')||0) - (parseInt(b.formNo||'0')||0));
+          people = arr; render(people);
+        }, (err)=>{ setSyncBadge('bad', String(err?.message||'error')); });
+
+      }catch(err){
+        console.error('Cloud init error:', err);
+        setSyncBadge('bad','error');
+      }
+    }
+    async function cloudUpsertMember(member){
+      if(!db || !member) return;
+      await update(ref(db, `${SYNC_PATH}/${personKey(member)}`), { ...member, updatedAt: Date.now() });
+    }
+
+    // Init
+    refreshEditLockUI();
+    render(people);
+    initCloud();
+  </script>
+</body>
+</html>
